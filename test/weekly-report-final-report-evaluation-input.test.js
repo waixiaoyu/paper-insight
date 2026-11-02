@@ -43,6 +43,16 @@ test("evaluation input refuses selected-paper and draft identity mismatch", () =
   assert.equal(result.reason, "artifact_mismatch");
 });
 
+test("evaluation input aligns arXiv URL identifiers with plain draft IDs", () => {
+  const result = buildFinalReportEvaluationInput({
+    markdown: "# 周报",
+    selectedItems: [{ paper: { id: "https://arxiv.org/abs/2610.34965v2" } }],
+    paperDrafts: [draft("2610.34965")]
+  });
+  assert.equal(result.status, "ready");
+  assert.deepEqual(result.paperIds, ["2610.34965"]);
+});
+
 test("evaluation input refuses duplicate selected papers and empty final Markdown", () => {
   const duplicate = buildFinalReportEvaluationInput({
     markdown: "# 周报",

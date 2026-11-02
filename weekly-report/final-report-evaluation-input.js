@@ -5,7 +5,8 @@ const textOf = (value) => String(
   value && typeof value === "object" ? value.text || "" : value || ""
 ).trim();
 
-const paperId = (value) => String(value || "").trim().replace(/v\d+$/i, "");
+const paperId = (value) => String(value || "")
+  .match(/(?:arxiv\.org\/(?:abs|html|pdf)\/)?(\d{4}\.\d{4,5})(?:v\d+)?/iu)?.[1] || "";
 
 const selectedPaperId = (item) => paperId(
   item?.reviewResult?.paperId || item?.contextPacket?.paperId || item?.paper?.id
