@@ -12,8 +12,9 @@ const selectedPaperId = (item) => paperId(
   item?.reviewResult?.paperId || item?.contextPacket?.paperId || item?.paper?.id
 );
 
-const compactPaper = (paperDraft, id) => ({
+const compactPaper = (paperDraft, id, title) => ({
   paperId: id,
+  title: String(title || paperDraft?.publicationMeta?.title || "").trim(),
   researchProblem: textOf(paperDraft?.researchProblem),
   methodFramework: textOf(paperDraft?.methodFramework),
   experimentsAndResults: textOf(paperDraft?.experimentsAndResults),
@@ -51,7 +52,11 @@ export const buildFinalReportEvaluationInput = ({
     return incomplete("artifact_mismatch", "入选论文与逐篇稿件的身份或顺序不一致。");
   }
 
-  const papers = drafts.map((entry, index) => compactPaper(entry.paperDraft || entry, ids[index]));
+  const papers = drafts.map((entry, index) => compactPaper(
+    entry.paperDraft || entry,
+    ids[index],
+    selected[index]?.paper?.title
+  ));
   const missingPaper = papers.find((entry) => [
     "researchProblem", "methodFramework", "experimentsAndResults",
     "whyWorthReading", "evidenceBoundary"

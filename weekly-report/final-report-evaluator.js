@@ -56,9 +56,10 @@ const validateResponse = (raw, input) => {
     if (!quote.trim() || !input.markdown.includes(quote)) {
       return { valid: false, reason: "引用的原句不在最终 Markdown 中。" };
     }
-    const lineNumber = Number(item.lineNumber);
+    const matchingLines = markdownLines.flatMap((line, index) => line.includes(quote) ? [index + 1] : []);
+    const lineNumber = matchingLines.length === 1 ? matchingLines[0] : Number(item.lineNumber);
     if (!Number.isInteger(lineNumber) || lineNumber < 1
-      || !markdownLines[lineNumber - 1]?.includes(quote)) {
+      || !matchingLines.includes(lineNumber)) {
       return { valid: false, reason: "引用的最终稿原句与行号不一致。" };
     }
     const paperIds = Array.isArray(item.paperIds) ? item.paperIds.map(String) : [];
@@ -101,7 +102,8 @@ export const buildFinalReportEvaluationPrompt = (input, repairReason = "") => JS
   selectedPapers: input.papers,
   rules: [
     "只检查读者最终看到的 Markdown，不使用编辑计划、外部知识或未入选论文。",
-    "逐条核对跨论文结论：相同主题不等于相同机制，单周论文不证明领域已成熟或转向。",
+    "对每条跨论文观察、趋势或共同断言，先把句中的每一项对应到具体论文，再逐篇比较研究对象、干预位置、结果指标、结果方向和适用边界；相同主题不等于相同机制。只要有一篇不能支撑共同断言，就指出原句与该论文的具体差异。单周论文不证明领域已成熟或转向。",
+    "判断等级按证据区分：若逐篇工件在研究对象、处理阶段或结果方向上与最终稿明确相反，使用 confirmed_mismatch；若只看到共同断言缺少支撑、但无法判断其真伪，使用 insufficient_support；工件不足以核对时使用 needs_review。不要因为有一篇不适用就推断其余论文也有错误。",
     "检查读者能否快速理解研究问题、关键结果和边界，并检查最终 Markdown 的展示缺陷。",
     "仅报告有具体原句的问题；quote 必须从 finalMarkdown 的同一行原样复制，lineNumber 为该行从 1 开始的行号，paperIds 必须属于 selectedPapers。",
     "事实判断必须为每个相关 paperId 提供其逐篇工件中的原样 evidence excerpt；证据不够时使用 needs_review，不能写 confirmed_mismatch。",

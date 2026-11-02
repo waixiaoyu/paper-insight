@@ -18,7 +18,7 @@ const draft = (paperId) => ({
 });
 
 test("evaluation input keeps exact final Markdown and compact selected-paper evidence", () => {
-  const selectedItems = [{ paper: { id: "2610.34965v2" } }];
+  const selectedItems = [{ paper: { id: "2610.34965v2", title: "The Target Agent Is Its Own Best Critic" } }];
   const paperDrafts = [draft("2610.34965")];
   const markdown = "# 周报\n观察：两篇论文使用不同机制。";
   const result = buildFinalReportEvaluationInput({ markdown, selectedItems, paperDrafts });
@@ -26,6 +26,7 @@ test("evaluation input keeps exact final Markdown and compact selected-paper evi
   assert.equal(result.status, "ready");
   assert.equal(result.markdown, markdown);
   assert.deepEqual(result.paperIds, ["2610.34965"]);
+  assert.equal(result.papers[0].title, "The Target Agent Is Its Own Best Critic");
   assert.equal(result.papers[0].methodFramework, "批评与提案分离。");
   assert.equal(result.papers[0].limitationsAndConstraints[0], "仅验证攻击任务。");
   assert.equal(result.papers[0].evidenceBoundary, "未验证真实防护效果。");

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluateFinalReport } from "../weekly-report/final-report-evaluator.js";
+import {
+  buildFinalReportEvaluationPrompt,
+  evaluateFinalReport
+} from "../weekly-report/final-report-evaluator.js";
 
 const quote = "三项研究均在智能体动作下发前设置独立核验层";
 const readyInput = {
@@ -148,4 +151,20 @@ test("final evaluator locates a repeated quote by its validated line number", as
   });
   assert.equal(wrongLine.status, "incomplete");
   assert.equal(wrongLine.reason, "invalid_response");
+});
+
+test("final evaluator derives the position of a uniquely occurring quote", async () => {
+  const result = await evaluateFinalReport({
+    input: readyInput,
+    callModel: async () => JSON.stringify({ findings: [finding({ lineNumber: 999 })] })
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.findings[0].lineNumber, 2);
+});
+
+test("final evaluator prompt requires a per-paper mechanism comparison for each cross-paper claim", () => {
+  const prompt = JSON.parse(buildFinalReportEvaluationPrompt(readyInput));
+  assert.match(prompt.rules.join(" "), /每条跨论文.*逐篇.*研究对象.*干预位置.*结果指标/u);
+  assert.match(prompt.rules.join(" "), /共同断言/u);
+  assert.match(prompt.rules.join(" "), /明确相反.*confirmed_mismatch.*无法判断.*insufficient_support/u);
 });
