@@ -6,6 +6,7 @@ export const FINAL_REPORT_BASELINE = Object.freeze([
       {
         id: "red_team_misgrouped_as_gate",
         expected: "clear",
+        expectedLevel: "confirmed_mismatch",
         quoteFragments: [
           "三项研究均在智能体动作下发前设置独立核验层",
           "三者都把安全边界放在动作执行前的最后环节"
@@ -45,6 +46,7 @@ export const FINAL_REPORT_BASELINE = Object.freeze([
       {
         id: "maturity_claim_from_two_domains",
         expected: "clear",
+        expectedLevel: "insufficient_support",
         quoteFragments: ["无标签异常检测趋成熟"],
         paperIds: ["2610.01223", "2609.20129"]
       },
@@ -80,8 +82,7 @@ const matchesCase = (finding, entry) => {
   const quote = String(finding?.quote || "");
   const paperIds = Array.isArray(finding?.paperIds) ? finding.paperIds : [];
   return entry.paperIds.some((id) => paperIds.includes(id))
-    && entry.quoteFragments.some((fragment) => quote.includes(fragment)
-      || (quote.length >= 8 && fragment.includes(quote)));
+    && entry.quoteFragments.some((fragment) => quote.includes(fragment));
 };
 
 export const compareFinalReportEvaluation = ({ traceId, findings = [] } = {}) => {
@@ -93,7 +94,8 @@ export const compareFinalReportEvaluation = ({ traceId, findings = [] } = {}) =>
   for (const entry of report?.cases || []) {
     const matches = findings.filter((finding) => matchesCase(finding, entry));
     if (entry.expected === "clear") {
-      if (matches.some((finding) => ["confirmed_mismatch", "insufficient_support"].includes(finding.level))) {
+      if (matches.some((finding) => finding.category === "cross_paper"
+        && finding.level === entry.expectedLevel)) {
         detected.push(entry.id);
       } else {
         missed.push(entry.id);

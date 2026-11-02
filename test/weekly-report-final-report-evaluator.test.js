@@ -18,6 +18,7 @@ const finding = (patch = {}) => ({
   category: "cross_paper",
   level: "confirmed_mismatch",
   quote,
+  lineNumber: 2,
   paperIds: ["2610.34965", "2610.38120"],
   evidence: [
     { paperId: "2610.34965", excerpt: "批评与提案分离" },
@@ -127,4 +128,24 @@ test("final evaluator includes deterministic defects in a completed result", asy
   assert.equal(result.findings.length, 1);
   assert.equal(result.findings[0].quote, affiliation);
   assert.deepEqual(result.findings[0].paperIds, ["2610.34965"]);
+});
+
+test("final evaluator locates a repeated quote by its validated line number", async () => {
+  const repeatedInput = {
+    ...readyInput,
+    markdown: `# 周报\n${quote}\n## 研究观察\n${quote}`
+  };
+  const result = await evaluateFinalReport({
+    input: repeatedInput,
+    callModel: async () => JSON.stringify({ findings: [finding({ lineNumber: 4 })] })
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.findings[0].lineNumber, 4);
+
+  const wrongLine = await evaluateFinalReport({
+    input: repeatedInput,
+    callModel: async () => JSON.stringify({ findings: [finding({ lineNumber: 3 })] })
+  });
+  assert.equal(wrongLine.status, "incomplete");
+  assert.equal(wrongLine.reason, "invalid_response");
 });

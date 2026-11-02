@@ -4,7 +4,7 @@ const WRAPPER_LABEL = /原文单位（/u;
 export const findFinalReportPresentationDefects = ({ markdown = "", paperIds = [] } = {}) => {
   const findings = [];
   let currentPaperId = "";
-  for (const line of String(markdown).split(/\r?\n/u)) {
+  for (const [index, line] of String(markdown).split(/\r?\n/u).entries()) {
     const heading = line.match(/^###\s+(\d+)\./u);
     if (heading) currentPaperId = paperIds[Number(heading[1]) - 1] || "";
     if (!/^[-*]\s*发表单位：/u.test(line)) continue;
@@ -20,6 +20,7 @@ export const findFinalReportPresentationDefects = ({ markdown = "", paperIds = [
       category: "presentation",
       level: "presentation_defect",
       quote: line,
+      lineNumber: index + 1,
       paperIds: currentPaperId ? [currentPaperId] : [],
       evidence: [],
       reason,

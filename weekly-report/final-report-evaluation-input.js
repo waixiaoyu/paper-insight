@@ -43,13 +43,22 @@ export const buildFinalReportEvaluationInput = ({
   const drafts = Array.isArray(paperDrafts) ? paperDrafts : [];
   const ids = selected.map(selectedPaperId);
   const draftIds = drafts.map((entry) => paperId(entry?.paperId || entry?.paperDraft?.paperId));
+  const innerDraftMismatch = drafts.some((entry, index) => entry?.paperDraft?.paperId
+    && paperId(entry.paperDraft.paperId) !== ids[index]);
   if (!ids.length || ids.some((id) => !id) || new Set(ids).size !== ids.length
     || ids.length !== draftIds.length
-    || ids.some((id, index) => id !== draftIds[index])) {
+    || ids.some((id, index) => id !== draftIds[index]) || innerDraftMismatch) {
     return incomplete("artifact_mismatch", "入选论文与逐篇稿件的身份或顺序不一致。");
   }
 
   const papers = drafts.map((entry, index) => compactPaper(entry.paperDraft || entry, ids[index]));
+  const missingPaper = papers.find((entry) => [
+    "researchProblem", "methodFramework", "experimentsAndResults",
+    "whyWorthReading", "evidenceBoundary"
+  ].some((field) => !entry[field]) || !entry.limitationsAndConstraints.length);
+  if (missingPaper) {
+    return incomplete("missing_paper_artifact", `论文 ${missingPaper.paperId} 缺少成稿评估所需的逐篇内容。`);
+  }
   if (JSON.stringify(papers).length > MAX_PAPER_ARTIFACT_CHARS) {
     return incomplete("input_budget_exceeded", "逐篇工件超过离线评估输入上限。");
   }

@@ -53,6 +53,28 @@ test("evaluation input aligns arXiv URL identifiers with plain draft IDs", () =>
   assert.deepEqual(result.paperIds, ["2610.34965"]);
 });
 
+test("evaluation input refuses a draft whose inner paper identity differs", () => {
+  const conflicting = draft("2610.34965");
+  conflicting.paperDraft.paperId = "2610.38120";
+  const result = buildFinalReportEvaluationInput({
+    markdown: "# 周报",
+    selectedItems: [{ paper: { id: "2610.34965" } }],
+    paperDrafts: [conflicting]
+  });
+  assert.equal(result.status, "incomplete");
+  assert.equal(result.reason, "artifact_mismatch");
+});
+
+test("evaluation input refuses missing paper evidence instead of recording a clean evaluation", () => {
+  const result = buildFinalReportEvaluationInput({
+    markdown: "# 周报",
+    selectedItems: [{ paper: { id: "2610.34965" } }],
+    paperDrafts: [{ paperId: "2610.34965" }]
+  });
+  assert.equal(result.status, "incomplete");
+  assert.equal(result.reason, "missing_paper_artifact");
+});
+
 test("evaluation input refuses duplicate selected papers and empty final Markdown", () => {
   const duplicate = buildFinalReportEvaluationInput({
     markdown: "# 周报",

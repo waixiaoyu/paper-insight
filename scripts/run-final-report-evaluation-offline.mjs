@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FINAL_REPORT_BASELINE, compareFinalReportEvaluation } from "../weekly-report/final-report-evaluation-baseline.js";
@@ -37,6 +37,19 @@ export const runOfflineFinalReportEvaluation = async ({
     let input;
     let loadFailure;
     try {
+      const traceFiles = await readdir(directory);
+      if (traceFiles.some((name) => /^repair-result(?:-\d+)?\.json$/iu.test(name)
+        || /^paper-drafts-admin-.*\.json$/iu.test(name))) {
+        loadFailure = {
+          status: "incomplete",
+          reason: "artifact_version_unverified",
+          detail: "该周报有修正或管理员重试记录，无法确认初版逐篇稿件与最终 Markdown 对应。",
+          findings: [],
+          durationMs: 0,
+          calls: []
+        };
+      }
+      if (loadFailure) throw loadFailure;
       const [assembled, selection, drafts] = await Promise.all([
         readJson(join(directory, "assembled-report.json")),
         readJson(join(directory, "selection-artifacts.json")),
@@ -48,7 +61,7 @@ export const runOfflineFinalReportEvaluation = async ({
         paperDrafts: drafts.succeeded
       });
     } catch (error) {
-      loadFailure = artifactError(error);
+      loadFailure = error?.reason === "artifact_version_unverified" ? error : artifactError(error);
     }
 
     const attempts = [];

@@ -20,6 +20,7 @@ test("baseline counts the red-team grouping as detected only with the related pa
   const result = compareFinalReportEvaluation({
     traceId: latest,
     findings: [{
+      category: "cross_paper",
       level: "confirmed_mismatch",
       quote: "三项研究均在智能体动作下发前设置独立核验层",
       paperIds: ["2610.34965"]
@@ -33,6 +34,7 @@ test("baseline keeps the unsupported maturity claim separate from borderline gro
   const result = compareFinalReportEvaluation({
     traceId: octoberWeek2,
     findings: [{
+      category: "cross_paper",
       level: "insufficient_support",
       quote: "趋势 2｜无标签异常检测趋成熟（发展中）",
       paperIds: ["2610.01223", "2609.20129"]
@@ -46,10 +48,33 @@ test("baseline records a confirmed error on a supported quote as a false positiv
   const result = compareFinalReportEvaluation({
     traceId: latest,
     findings: [{
+      category: "cross_paper",
       level: "confirmed_mismatch",
       quote: "在八个0.5B至9B模型上，三个结构假设均被违反",
       paperIds: ["2610.37699"]
     }]
   });
   assert.equal(result.falseConfirmed.length, 1);
+});
+
+test("baseline does not count a generic short quote or wrong category as detecting a claim", () => {
+  const shortQuote = compareFinalReportEvaluation({
+    traceId: latest,
+    findings: [{
+      category: "cross_paper", level: "confirmed_mismatch",
+      quote: "三项研究均在智能体", paperIds: ["2610.34965"]
+    }]
+  });
+  assert.equal(shortQuote.detected.length, 0);
+  assert.equal(shortQuote.missed.includes("red_team_misgrouped_as_gate"), true);
+
+  const wrongCategory = compareFinalReportEvaluation({
+    traceId: latest,
+    findings: [{
+      category: "reader_value", level: "confirmed_mismatch",
+      quote: "三项研究均在智能体动作下发前设置独立核验层",
+      paperIds: ["2610.34965"]
+    }]
+  });
+  assert.equal(wrongCategory.detected.length, 0);
 });

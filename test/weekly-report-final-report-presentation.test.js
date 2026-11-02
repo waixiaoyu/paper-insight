@@ -10,6 +10,7 @@ test("presentation check pinpoints a raw author-affiliation sentence to the pape
   });
   assert.equal(result.length, 1);
   assert.equal(result[0].quote, quote);
+  assert.equal(result[0].lineNumber, 3);
   assert.deepEqual(result[0].paperIds, ["2610.34965"]);
   assert.equal(result[0].level, "presentation_defect");
   assert.match(result[0].reason, /作者|单位/u);

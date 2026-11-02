@@ -46,6 +46,7 @@ const validateResponse = (raw, input) => {
 
   const selected = new Set(input.paperIds);
   const papers = new Map(input.papers.map((paper) => [paper.paperId, paper]));
+  const markdownLines = input.markdown.split(/\r?\n/u);
   const findings = [];
   for (const item of parsed.findings) {
     if (!item || !CATEGORIES.has(item.category) || !LEVELS.has(item.level)) {
@@ -54,6 +55,11 @@ const validateResponse = (raw, input) => {
     const quote = String(item.quote || "");
     if (!quote.trim() || !input.markdown.includes(quote)) {
       return { valid: false, reason: "引用的原句不在最终 Markdown 中。" };
+    }
+    const lineNumber = Number(item.lineNumber);
+    if (!Number.isInteger(lineNumber) || lineNumber < 1
+      || !markdownLines[lineNumber - 1]?.includes(quote)) {
+      return { valid: false, reason: "引用的最终稿原句与行号不一致。" };
     }
     const paperIds = Array.isArray(item.paperIds) ? item.paperIds.map(String) : [];
     if (new Set(paperIds).size !== paperIds.length || paperIds.some((id) => !selected.has(id))) {
@@ -78,6 +84,7 @@ const validateResponse = (raw, input) => {
       category: item.category,
       level: item.level,
       quote,
+      lineNumber,
       paperIds,
       evidence: evidence.map((entry) => ({ paperId: entry.paperId, excerpt: entry.excerpt })),
       reason,
@@ -96,7 +103,7 @@ export const buildFinalReportEvaluationPrompt = (input, repairReason = "") => JS
     "只检查读者最终看到的 Markdown，不使用编辑计划、外部知识或未入选论文。",
     "逐条核对跨论文结论：相同主题不等于相同机制，单周论文不证明领域已成熟或转向。",
     "检查读者能否快速理解研究问题、关键结果和边界，并检查最终 Markdown 的展示缺陷。",
-    "仅报告有具体原句的问题；quote 必须从 finalMarkdown 原样复制，paperIds 必须属于 selectedPapers。",
+    "仅报告有具体原句的问题；quote 必须从 finalMarkdown 的同一行原样复制，lineNumber 为该行从 1 开始的行号，paperIds 必须属于 selectedPapers。",
     "事实判断必须为每个相关 paperId 提供其逐篇工件中的原样 evidence excerpt；证据不够时使用 needs_review，不能写 confirmed_mismatch。",
     "使用简明中文解释问题和最小修改范围。不要自动改稿、移除论文或给总分。",
     "只返回一个 JSON 对象，不要 Markdown 代码围栏。"
@@ -106,6 +113,7 @@ export const buildFinalReportEvaluationPrompt = (input, repairReason = "") => JS
       category: "cross_paper | reader_value | presentation",
       level: "confirmed_mismatch | insufficient_support | needs_review | reader_improvement | presentation_defect",
       quote: "最终稿原句",
+      lineNumber: 1,
       paperIds: ["入选论文 ID"],
       evidence: [{ paperId: "入选论文 ID", excerpt: "该论文逐篇工件原句" }],
       reason: "中文原因",

@@ -19,7 +19,7 @@ test("offline replay evaluates two rounds without changing retained trace files"
   await writeFile(join(traceDirectory, "paper-drafts.json"), JSON.stringify({
     succeeded: [{ paperId: "2610.34965", paperDraft: {
       researchProblem: { text: "研究问题" }, methodFramework: { text: "方法" },
-      experimentsAndResults: { text: "结果" }, limitationsAndConstraints: [],
+      experimentsAndResults: { text: "结果" }, limitationsAndConstraints: [{ text: "验证范围有限" }],
       readingValue: { whyWorthReading: { text: "阅读价值" }, evidenceBoundary: { text: "边界" } }
     } }]
   }));
@@ -48,4 +48,28 @@ test("offline replay marks missing historical artifacts incomplete without invok
   });
   assert.deepEqual(result.reports[0].rounds.map((round) => round.status), ["incomplete", "incomplete"]);
   assert.equal(result.reports[0].rounds[0].reason, "missing_artifact");
+});
+
+test("offline replay refuses an unverified draft version after a repair", async () => {
+  const root = await mkdtemp(join(tmpdir(), "paper-insight-final-eval-repaired-"));
+  const traceDirectory = join(root, traceId);
+  await mkdir(traceDirectory);
+  await writeFile(join(traceDirectory, "assembled-report.json"), JSON.stringify({ markdown: "# 修正后的周报" }));
+  await writeFile(join(traceDirectory, "selection-artifacts.json"), JSON.stringify({
+    selected: [{ paper: { id: "2610.34965" } }]
+  }));
+  await writeFile(join(traceDirectory, "paper-drafts.json"), JSON.stringify({
+    succeeded: [{ paperId: "2610.34965", paperDraft: { methodFramework: { text: "旧稿方法" } } }]
+  }));
+  await writeFile(join(traceDirectory, "repair-result-1.json"), JSON.stringify({
+    repairedPaperIds: ["2610.34965"]
+  }));
+  const result = await runOfflineFinalReportEvaluation({
+    traceRoot: root,
+    traceIds: [traceId],
+    rounds: 2,
+    callModel: async () => { throw new Error("must not evaluate old draft"); },
+    outputPath: join(root, "diagnostic.json")
+  });
+  assert.equal(result.reports[0].rounds[0].reason, "artifact_version_unverified");
 });
