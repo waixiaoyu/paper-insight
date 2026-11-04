@@ -6,6 +6,12 @@ import { assertsNumericCorrection } from "./final-report-claim-evaluator.js";
 
 const VERDICTS = new Set(["uphold", "dismiss", "needs_review"]);
 const durationSince = (startedAt) => Math.max(0, Date.now() - startedAt);
+const assertsPairedNumericCorrection = (reason) => {
+  const withoutPaperIds = String(reason).replace(/\b\d{4}\.\d{4,5}(?:v\d+)?\b/giu, "");
+  const contrast = withoutPaperIds.match(/(?:报告|稿件|正文|最终稿)[^。；\n]{0,120}(?:原文|论文|来源)[^。；\n]{0,120}/u)?.[0];
+  const values = contrast?.match(/\d+(?:\.\d+)?/gu) || [];
+  return new Set(values).size > 1;
+};
 
 const validateFinalReportClaimAdjudicationResponse = (raw, candidate) => {
   let parsed;
@@ -24,7 +30,7 @@ const validateFinalReportClaimAdjudicationResponse = (raw, candidate) => {
   if (!/[\u3400-\u9fff]/u.test(reason)) {
     return { valid: false, reason: "复核缺少中文原因。" };
   }
-  if (assertsNumericCorrection(reason)) {
+  if (assertsNumericCorrection(reason) || assertsPairedNumericCorrection(reason)) {
     return { valid: false, reason: "独立数字或指标纠错不在本次复核范围。" };
   }
   if (!Array.isArray(parsed.sourceIds) || !parsed.sourceIds.length

@@ -67,7 +67,8 @@ test("invalid verdict references and numeric detours get one local format repair
     (prompt) => JSON.stringify({ candidateId: "other", verdict: "uphold", reason: "具体原因。", sourceIds: [entries[0].sources[0].sourceId] }),
     (prompt) => reply(prompt, "uphold", ["other:S1:U000"]),
     (prompt) => reply(prompt, "dismiss", [entries[0].sources[0].sourceId], "English only"),
-    (prompt) => reply(prompt, "uphold", [entries[0].sources[0].sourceId], "另将报告中的 R²=0.75 改为 0.62，数字不符。")
+    (prompt) => reply(prompt, "uphold", [entries[0].sources[0].sourceId], "另将报告中的 R²=0.75 改为 0.62，数字不符。"),
+    (prompt) => reply(prompt, "uphold", [entries[0].sources[0].sourceId], "报告写 R²=0.75，原文写 R²=0.62。")
   ];
   for (const makeResponse of invalid) {
     const prompts = [];
@@ -91,6 +92,16 @@ test("an upheld cross-paper trend must cite original sources from every implicat
   assert.equal(result.status, "incomplete");
   assert.equal(result.findings.length, 0);
   assert.equal(result.calls.length, 2);
+});
+
+test("a source-grounded comparison may mention numbers without asserting a separate correction", async () => {
+  const result = await adjudicateFinalReportClaimFindings({
+    input, units: [unit], evidenceIndex, candidateFindings: [finding()],
+    callModel: async (prompt) => reply(prompt, "uphold", [entries[0].sources[0].sourceId],
+      "两篇论文分别报告 0.75 和 0.63，但研究对象不同，因此不能说机制相同。")
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.findings.length, 1);
 });
 
 test("model errors cannot leak credentials into adjudication results", async () => {
