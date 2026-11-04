@@ -154,8 +154,8 @@ export const evaluateFinalReportClaimUnits = async ({ input, units, evidenceInde
         }), { role: "final_report_claim_evaluation", attemptType, signal });
       } catch (error) {
         if (error?.name === "AbortError") throw error;
-        result = { valid: false, reason: `模型调用失败：${error?.message || "未知错误"}` };
-        calls.push({ unitId: unit.unitId, attemptType, durationMs: durationSince(callStartedAt), errorName: error?.name || "Error" });
+        result = { valid: false, reason: "模型调用失败，当前条目未完成。" };
+        calls.push({ unitId: unit.unitId, attemptType, durationMs: durationSince(callStartedAt), errorName: "ModelCallError" });
         break;
       }
       result = validateResponse(raw, unit, input, evidenceIndex);

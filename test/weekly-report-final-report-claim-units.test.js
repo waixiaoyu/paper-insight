@@ -56,3 +56,18 @@ test("claim extraction refuses over-budget units instead of truncating", () => {
   assert.equal(extractFinalReportClaimUnits(longUnit).reason, "unit_budget_exceeded");
   assert.equal(extractFinalReportClaimUnits("甲".repeat(40001)).reason, "input_budget_exceeded");
 });
+
+test("numbered observation headings are evaluated as separate units", () => {
+  const markdown = [
+    "## 本周研究观察",
+    "### 观察 1｜第一项",
+    "第一项的跨论文判断。",
+    "### 观察 2｜第二项",
+    "第二项的跨论文判断。"
+  ].join("\n");
+  const result = extractFinalReportClaimUnits(markdown);
+  assert.equal(result.status, "ready");
+  assert.deepEqual(result.units.map((unit) => unit.lineStart), [2, 4]);
+  assert.ok(result.units[0].text.includes("第一项"));
+  assert.ok(!result.units[0].text.includes("第二项"));
+});

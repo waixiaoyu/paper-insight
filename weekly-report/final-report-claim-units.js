@@ -53,7 +53,10 @@ export const extractFinalReportClaimUnits = (markdown) => {
       if (section === "lead") flush();
       continue;
     }
-    const nextBlock = section !== "lead" && /^\s*-\s*\*\*(?:观察|趋势)\s*\d+/u.test(line);
+    const nextBlock = section !== "lead" && (
+      /^\s*-\s*\*\*(?:观察|趋势)\s*\d+/u.test(line)
+      || /^\s*#{3,6}\s+(?:观察|趋势)\s*\d+/u.test(line)
+    );
     if (nextBlock) flush();
     if (!current.length) lineStart = index + 1;
     current.push({ lineNumber: index + 1, text: line });

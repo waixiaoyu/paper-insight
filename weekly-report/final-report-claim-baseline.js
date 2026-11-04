@@ -91,12 +91,12 @@ export const compareFinalReportClaimPilot = ({ traceId, unitResults = [], findin
       && entry.quoteFragments.some((fragment) => finding.quote?.includes(fragment)));
     if (entry.expected === "clear") {
       if (matches.some((finding) => finding.issueType === entry.issueType && finding.level === entry.level
-        && entry.paperIds.some((paperId) => finding.paperIds.includes(paperId)))) detected.push(entry.id);
+        && entry.paperIds.every((paperId) => finding.paperIds?.includes(paperId)))) detected.push(entry.id);
       else missed.push(entry.id);
     } else if (entry.expected === "borderline") {
-      if (findings.some((finding) => finding.unitId === unit.unitId
+      if (matches.some((finding) => finding.unitId === unit.unitId
         && finding.issueType === entry.issueType
-        && entry.paperIds.some((paperId) => finding.paperIds?.includes(paperId)))) borderline.push(entry.id);
+        && entry.paperIds.every((paperId) => finding.paperIds?.includes(paperId)))) borderline.push(entry.id);
     } else if (matches.length) {
       falseWarnings.push(entry.id);
       if (matches.some((finding) => finding.level === "confirmed_mismatch")) falseConfirmed.push(entry.id);

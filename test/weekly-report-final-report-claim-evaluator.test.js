@@ -134,6 +134,19 @@ test("claim evaluator labels clean results as pilot coverage, not report approva
   assert.equal(Object.hasOwn(result, "passed"), false);
 });
 
+test("model errors cannot place credentials in diagnostic results", async () => {
+  const result = await evaluateFinalReportClaimUnits({
+    input, units: [units[0]], evidenceIndex,
+    callModel: async () => {
+      const error = new Error("Authorization: Bearer example-token");
+      error.name = "Bearer example-token";
+      throw error;
+    }
+  });
+  assert.equal(result.status, "incomplete");
+  assert.doesNotMatch(JSON.stringify(result), /example-token|Authorization|Bearer/u);
+});
+
 test("a one-paper result discrepancy cannot be reported as a cross-paper trend", async () => {
   let attempts = 0;
   const result = await evaluateFinalReportClaimUnits({

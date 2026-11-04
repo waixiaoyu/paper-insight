@@ -77,11 +77,24 @@ test("pilot comparison tracks softer false warnings on source-supported numbers"
   assert.deepEqual(comparison.falseConfirmed, []);
 });
 
-test("pilot comparison recognizes a borderline concern elsewhere in the same observation", () => {
+test("pilot comparison does not credit a different claim in the same observation", () => {
   const comparison = compareFinalReportClaimPilot({
     traceId: "weekly-report-trace-d243b3e4-34eb-4e2a-a8ee-5eb21af49ccb",
     unitResults: [{ unitId: "observation", status: "completed", text: "三项工作采用同一机制思路。三者均把安全或正确性约束从模型推理转移到外部运行时机制。" }],
     findings: [{ unitId: "observation", issueType: "mechanism_misgrouping", level: "insufficient_support", quote: "三者均把安全或正确性约束从模型推理转移到外部运行时机制。", paperIds: ["2610.20780"] }]
   });
-  assert.deepEqual(comparison.borderline, ["different_interventions_same_mechanism"]);
+  assert.deepEqual(comparison.borderline, []);
+});
+
+test("clear trend requires all labeled papers, not just one plus an unrelated paper", () => {
+  const comparison = compareFinalReportClaimPilot({
+    traceId: "weekly-report-trace-aa043006-d961-480f-8390-2646b3e97faa",
+    unitResults: [{ unitId: "trend", status: "completed", text: "无标签异常检测趋成熟" }],
+    findings: [{
+      unitId: "trend", issueType: "unsupported_trend", level: "insufficient_support",
+      quote: "无标签异常检测趋成熟", paperIds: ["2610.01223", "2610.00430"]
+    }]
+  });
+  assert.deepEqual(comparison.detected, []);
+  assert.deepEqual(comparison.missed, ["maturity_claim_from_two_domains"]);
 });
