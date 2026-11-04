@@ -115,6 +115,16 @@ test("a theme-grouping dismissal may mention different paper sizes without numer
   assert.equal(result.dismissedFindings.length, 1);
 });
 
+test("extra source experiment counts do not turn matching report values into a correction", async () => {
+  const result = await adjudicateFinalReportClaimFindings({
+    input, units: [unit], evidenceIndex, candidateFindings: [finding()],
+    callModel: async (prompt) => reply(prompt, "dismiss", [entries[0].sources[0].sourceId],
+      "报告称两篇论文分别研究 8 个和 12 个智能体，原文记载的两个实验各有 8 和 12 个智能体，另论文给出 24 次重复实验；属于合理并列。")
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.dismissedFindings.length, 1);
+});
+
 test("model errors cannot leak credentials into adjudication results", async () => {
   const result = await adjudicateFinalReportClaimFindings({
     input, units: [unit], evidenceIndex, candidateFindings: [finding()],

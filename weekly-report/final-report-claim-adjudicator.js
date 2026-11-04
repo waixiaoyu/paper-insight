@@ -9,14 +9,21 @@ const durationSince = (startedAt) => Math.max(0, Date.now() - startedAt);
 const assertsPairedNumericCorrection = (reason) => {
   const withoutPaperIds = String(reason).replace(/\b\d{4}\.\d{4,5}(?:v\d+)?\b/giu, "");
   const clauses = withoutPaperIds.split(/(?:[，,。；\n]|但是|但|而|却)/u);
-  const numbersAfter = (subject) => clauses.flatMap((clause) => {
-    const content = clause.match(subject)?.[1] || "";
-    return content.match(/\d+(?:\.\d+)?/gu) || [];
-  });
-  const reportValues = numbersAfter(/(?:报告|稿件|正文|最终稿)\s*(?:写|称|记载|标注|给出|记为)\s*(.*)/u);
-  const sourceValues = numbersAfter(/(?:原文|来源|论文)\s*(?:写|称|记载|标注|给出|记为)\s*(.*)/u);
-  return Boolean(reportValues.length && sourceValues.length
-    && JSON.stringify([...new Set(reportValues)].sort()) !== JSON.stringify([...new Set(sourceValues)].sort()));
+  const report = /(?:报告|稿件|正文|最终稿)\s*(?:写|称|记载|标注|给出|记为)\s*(.*)/u;
+  const source = /(?:原文|来源|论文)\s*(?:写|称|记载|标注|给出|记为)\s*(.*)/u;
+  const oneNumber = (clause, pattern) => {
+    const values = clause.match(pattern)?.[1]?.match(/\d+(?:\.\d+)?/gu) || [];
+    return values.length === 1 ? values[0] : null;
+  };
+  for (let index = 0; index < clauses.length - 1; index += 1) {
+    const left = oneNumber(clauses[index], report);
+    const right = oneNumber(clauses[index + 1], source);
+    if (left !== null && right !== null && left !== right) return true;
+    const inverseLeft = oneNumber(clauses[index], source);
+    const inverseRight = oneNumber(clauses[index + 1], report);
+    if (inverseLeft !== null && inverseRight !== null && inverseLeft !== inverseRight) return true;
+  }
+  return false;
 };
 
 const validateFinalReportClaimAdjudicationResponse = (raw, candidate) => {
