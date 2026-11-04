@@ -86,6 +86,30 @@ test("unadjudicated candidates are unassessed rather than missed or clean", () =
   assert.ok(!comparison.unassessed.includes("consensus_scope_control"));
 });
 
+test("a completed finding is not hidden by another unresolved candidate on the same quote", () => {
+  const comparison = compareFinalReportClaimPilot({
+    traceId: latest,
+    unitResults: [
+      { unitId: "clear", status: "completed", text: clearQuote },
+      { unitId: "control", status: "completed", text: controlQuote }
+    ],
+    findings: [
+      { unitId: "clear", issueType: "mechanism_misgrouping", level: "confirmed_mismatch",
+        quote: clearQuote, paperIds: ["2610.34965"] },
+      { unitId: "control", issueType: "mechanism_misgrouping", level: "insufficient_support",
+        quote: controlQuote, paperIds: ["2610.34965"] }
+    ],
+    unadjudicatedFindings: [
+      { unitId: "clear", quote: clearQuote },
+      { unitId: "control", quote: controlQuote }
+    ]
+  });
+  assert.ok(comparison.detected.includes("red_team_misgrouped_as_gate"));
+  assert.ok(comparison.falseWarnings.includes("consensus_scope_control"));
+  assert.ok(!comparison.unassessed.includes("red_team_misgrouped_as_gate"));
+  assert.ok(!comparison.unassessed.includes("consensus_scope_control"));
+});
+
 test("pilot comparison reports a confirmed error on a supported control", () => {
   const comparison = compareFinalReportClaimPilot({
     traceId: latest,

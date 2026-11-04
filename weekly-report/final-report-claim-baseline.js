@@ -97,25 +97,25 @@ export const compareFinalReportClaimPilot = ({
       unassessed.push(entry.id);
       continue;
     }
-    const pending = unadjudicatedFindings.some((finding) => finding.unitId === unit.unitId
-      && entry.quoteFragments.some((fragment) => finding.quote?.includes(fragment)));
-    if (pending) {
-      unassessed.push(entry.id);
-      continue;
-    }
     const matches = findings.filter((finding) => finding.unitId === unit.unitId
+      && entry.quoteFragments.some((fragment) => finding.quote?.includes(fragment)));
+    const pending = unadjudicatedFindings.some((finding) => finding.unitId === unit.unitId
       && entry.quoteFragments.some((fragment) => finding.quote?.includes(fragment)));
     if (entry.expected === "clear") {
       if (matches.some((finding) => finding.issueType === entry.issueType && finding.level === entry.level
         && entry.paperIds.every((paperId) => finding.paperIds?.includes(paperId)))) detected.push(entry.id);
+      else if (pending) unassessed.push(entry.id);
       else missed.push(entry.id);
     } else if (entry.expected === "borderline") {
       if (matches.some((finding) => finding.unitId === unit.unitId
         && finding.issueType === entry.issueType
         && entry.paperIds.every((paperId) => finding.paperIds?.includes(paperId)))) borderline.push(entry.id);
+      else if (pending) unassessed.push(entry.id);
     } else if (matches.length) {
       falseWarnings.push(entry.id);
       if (matches.some((finding) => finding.level === "confirmed_mismatch")) falseConfirmed.push(entry.id);
+    } else if (pending) {
+      unassessed.push(entry.id);
     }
   }
   return { detected, missed, falseConfirmed, falseWarnings, borderline, unassessed };
