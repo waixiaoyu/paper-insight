@@ -2,6 +2,13 @@ const ISSUE_TYPES = new Set(["mechanism_misgrouping", "unsupported_trend"]);
 const LEVELS = new Set(["confirmed_mismatch", "insufficient_support", "needs_review"]);
 const VERDICTS = new Set(["not_cross_paper", "no_target_issue", "finding", "needs_review"]);
 
+const assertsNumericCorrection = (value) => {
+  const text = String(value || "");
+  const metric = String.raw`(?:R(?:\^?2|²)|AUROC|MAE|TPR|准确率|成功率|得分|分数|\d+(?:\.\d+)?\s*(?:%|dB|分))`;
+  const correction = String.raw`(?:需核对|应为|改为|不符|有误|错误|不一致)`;
+  return new RegExp(`${metric}[^。；\n]{0,60}${correction}|${correction}[^。；\n]{0,60}${metric}`, "iu").test(text);
+};
+
 const durationSince = (startedAt) => Math.max(0, Date.now() - startedAt);
 
 const parseResponse = (raw) => {
@@ -66,6 +73,9 @@ const validateResponse = (raw, unit, input, evidenceIndex) => {
     if (!/[\u3400-\u9fff]/u.test(reason) || !suggestedEdit) {
       return { valid: false, reason: "发现缺少中文原因或局部修改建议。" };
     }
+    if (assertsNumericCorrection(reason) || assertsNumericCorrection(suggestedEdit)) {
+      return { valid: false, reason: "数字或指标核对不在跨论文结论试点范围；删除独立数字纠错，仅说明所引原句的跨论文关系。" };
+    }
     findings.push({
       unitId: unit.unitId,
       category: "cross_paper",
@@ -103,7 +113,10 @@ export const buildFinalReportClaimPrompt = ({ unit, input, evidenceIndex, repair
     "只检查本条导读或研究观察／趋势是否把不同机制的论文错归为同一种方法，或把少量、不同对象的研究概括成过宽趋势。其他文风或格式问题不在本次试点范围。",
     "观察或趋势的小标题本身也是读者看到的结论，必须与发现／变化及适用边界一起核对。领域已成熟、整体转向等状态判断不能只由本期少量、不同对象的论文推出。",
     "研究对象、干预位置、结果指标、结果方向和适用边界只在与当前问题有关时比较，不是逐项门禁。",
+    "主题归组不是机制错归。不同研究对象本身不等于错误；只有稿件明确声称同一实现机制或相同干预时机，而逐篇证据与之相反时才报告机制错归。",
+    "不要仅因支撑论文只有两篇、研究对象不同，或句子使用弱化措辞，就报告趋势证据不足。先结合本条边界说明，指出哪一个具体结论超出了证据。标题中的领域级成熟度或整体转向断言，不因括注或弱化修饰就自动视为已受支持；仍须检查现有研究能否支撑该层级的状态判断。",
     "逐篇稿件是精简工件，逐篇稿件未写某个数字不代表原文不存在。不要报告孤立数字或单篇实验结果的差异；unsupported_trend 必须涉及至少两篇论文的共同趋势断言。",
+    "数字错误核对不在本试点范围。reason 和 suggestedEdit 不得添加独立的数字或指标纠错，也不要因为精简工件没有某个数字就声称原文与稿件不符。",
     "若无这两类问题，返回 no_target_issue；若不含跨论文断言，返回 not_cross_paper。二者仅表示本试点未发现目标问题，不表示整稿通过。",
     "只有报告问题时才返回发现；quote 从本条的一行原样复制，paperIds 仅使用入选论文，evidenceIds 仅使用给出的证据编号，不要抄写来源摘录。",
     "来源足以证明最终稿与逐篇稿件明确相反时使用 confirmed_mismatch；只是不足以支撑宽泛趋势时使用 insufficient_support；无法确定语义时使用 needs_review。",

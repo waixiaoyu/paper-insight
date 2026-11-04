@@ -102,6 +102,24 @@ test("claim evaluator retries only the invalid unit with a specific validation r
   assert.equal(result.findings.length, 1);
 });
 
+test("a cross-paper finding cannot smuggle an unrelated numeric correction into its explanation", async () => {
+  const prompts = [];
+  const result = await evaluateFinalReportClaimUnits({
+    input, units: [units[1]], evidenceIndex,
+    callModel: async (prompt) => {
+      prompts.push(JSON.parse(prompt));
+      const base = finding();
+      return response(units[1], "finding", [prompts.length === 1
+        ? { ...base, reason: `${base.reason} 另将报告中的 R²=0.75 改为 0.62，原文数字不符。` }
+        : base]);
+    }
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.calls.length, 2);
+  assert.match(prompts[1].responseFormatProblem, /数字|指标/u);
+  assert.doesNotMatch(result.findings[0].reason, /R²|0\.75/u);
+});
+
 test("claim evaluator never confirms an unknown, foreign, unsupported or unquoted finding", async () => {
   const invalid = [
     finding({ evidenceIds: ["unknown"] }),
@@ -176,4 +194,7 @@ test("claim prompt contains only pilot issue types and draft evidence identifier
   assert.equal(Object.hasOwn(prompt, "finalMarkdown"), false);
   assert.match(prompt.rules.join(" "), /小标题本身/u);
   assert.match(prompt.rules.join(" "), /逐篇稿件.*未写.*不代表.*原文/u);
+  assert.match(prompt.rules.join(" "), /不同研究对象.*不等于.*同一机制|主题归组.*不是.*机制错归/u);
+  assert.match(prompt.rules.join(" "), /数字.*错误.*不在.*范围|不得.*数字.*核对/u);
+  assert.match(prompt.rules.join(" "), /领域级成熟度.*不因.*弱化修饰.*视为已受支持/u);
 });

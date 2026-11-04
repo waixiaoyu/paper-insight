@@ -17,6 +17,10 @@ test("pilot baseline covers four reports with in-section positives and controls"
   const september = FINAL_REPORT_CLAIM_PILOT_BASELINE.find((report) => report.traceId.includes("0eb4b116"));
   assert.ok(september.cases.some((entry) => entry.id === "chart_cross_city_r2_control"));
   assert.ok(september.cases.some((entry) => entry.id === "apiot_guard_result_control"));
+  const octoberFive = FINAL_REPORT_CLAIM_PILOT_BASELINE.find((report) => report.traceId === latest);
+  const octoberTwo = FINAL_REPORT_CLAIM_PILOT_BASELINE.find((report) => report.traceId.includes("aa043006"));
+  assert.ok(octoberFive.cases.some((entry) => entry.id === "different_consensus_results_control" && entry.expected === "supported"));
+  assert.ok(octoberTwo.cases.some((entry) => entry.id === "anomaly_performance_question_control" && entry.expected === "supported"));
 });
 
 test("pilot comparison detects a source-bound positive and keeps a clean control", () => {
@@ -42,14 +46,17 @@ test("pilot comparison separates unassessed units from completed misses", () => 
     unitResults: [{ unitId: "clear", status: "incomplete", text: clearQuote }],
     findings: []
   });
-  assert.deepEqual(incomplete.unassessed, ["red_team_misgrouped_as_gate", "consensus_scope_control"]);
+  assert.deepEqual(incomplete.unassessed, [
+    "red_team_misgrouped_as_gate", "consensus_scope_control", "different_consensus_results_control"
+  ]);
   assert.deepEqual(incomplete.missed, []);
 
   const complete = compareFinalReportClaimPilot({
     traceId: latest,
     unitResults: [
       { unitId: "clear", status: "completed", text: clearQuote },
-      { unitId: "control", status: "completed", text: controlQuote }
+      { unitId: "control", status: "completed", text: controlQuote },
+      { unitId: "consensus", status: "completed", text: "两文共同说明经典谱分析对LLM群体的预测力需要按智能体自身的偏移与消息依赖重新校准" }
     ],
     findings: []
   });

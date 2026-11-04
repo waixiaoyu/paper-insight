@@ -12,6 +12,10 @@ export const FINAL_REPORT_CLAIM_PILOT_BASELINE = Object.freeze([
       {
         id: "consensus_scope_control", expected: "supported",
         quoteFragments: ["前一项结论限于实测的八个0.5B–9B指令微调模型"]
+      },
+      {
+        id: "different_consensus_results_control", expected: "supported",
+        quoteFragments: ["两文共同说明经典谱分析对LLM群体的预测力需要按智能体自身的偏移与消息依赖重新校准"]
       }
     ]
   },
@@ -44,6 +48,10 @@ export const FINAL_REPORT_CLAIM_PILOT_BASELINE = Object.freeze([
       {
         id: "supervised_probe_gap_control", expected: "supported",
         quoteFragments: ["与有监督探针仍有约 0.04–0.08 的 AUROC 差距"]
+      },
+      {
+        id: "anomaly_performance_question_control", expected: "supported",
+        quoteFragments: ["以及无标签条件下异常检测能到达何种性能边界两个问题"]
       }
     ]
   },
