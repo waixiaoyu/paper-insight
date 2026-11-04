@@ -8,9 +8,15 @@ const VERDICTS = new Set(["uphold", "dismiss", "needs_review"]);
 const durationSince = (startedAt) => Math.max(0, Date.now() - startedAt);
 const assertsPairedNumericCorrection = (reason) => {
   const withoutPaperIds = String(reason).replace(/\b\d{4}\.\d{4,5}(?:v\d+)?\b/giu, "");
-  const contrast = withoutPaperIds.match(/(?:报告|稿件|正文|最终稿)[^。；\n]{0,120}(?:原文|论文|来源)[^。；\n]{0,120}/u)?.[0];
-  const values = contrast?.match(/\d+(?:\.\d+)?/gu) || [];
-  return new Set(values).size > 1;
+  const clauses = withoutPaperIds.split(/(?:[，,。；\n]|但是|但|而|却)/u);
+  const numbersAfter = (subject) => clauses.flatMap((clause) => {
+    const content = clause.match(subject)?.[1] || "";
+    return content.match(/\d+(?:\.\d+)?/gu) || [];
+  });
+  const reportValues = numbersAfter(/(?:报告|稿件|正文|最终稿)\s*(?:写|称|记载|标注|给出|记为)\s*(.*)/u);
+  const sourceValues = numbersAfter(/(?:原文|来源|论文)\s*(?:写|称|记载|标注|给出|记为)\s*(.*)/u);
+  return Boolean(reportValues.length && sourceValues.length
+    && JSON.stringify([...new Set(reportValues)].sort()) !== JSON.stringify([...new Set(sourceValues)].sort()));
 };
 
 const validateFinalReportClaimAdjudicationResponse = (raw, candidate) => {

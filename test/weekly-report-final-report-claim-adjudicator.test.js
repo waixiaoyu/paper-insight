@@ -68,7 +68,8 @@ test("invalid verdict references and numeric detours get one local format repair
     (prompt) => reply(prompt, "uphold", ["other:S1:U000"]),
     (prompt) => reply(prompt, "dismiss", [entries[0].sources[0].sourceId], "English only"),
     (prompt) => reply(prompt, "uphold", [entries[0].sources[0].sourceId], "另将报告中的 R²=0.75 改为 0.62，数字不符。"),
-    (prompt) => reply(prompt, "uphold", [entries[0].sources[0].sourceId], "报告写 R²=0.75，原文写 R²=0.62。")
+    (prompt) => reply(prompt, "uphold", [entries[0].sources[0].sourceId], "报告写 R²=0.75，原文写 R²=0.62。"),
+    (prompt) => reply(prompt, "uphold", [entries[0].sources[0].sourceId], "原文写 R²=0.62，报告写 R²=0.75。")
   ];
   for (const makeResponse of invalid) {
     const prompts = [];
@@ -102,6 +103,16 @@ test("a source-grounded comparison may mention numbers without asserting a separ
   });
   assert.equal(result.status, "completed");
   assert.equal(result.findings.length, 1);
+});
+
+test("a theme-grouping dismissal may mention different paper sizes without numeric correction", async () => {
+  const result = await adjudicateFinalReportClaimFindings({
+    input, units: [unit], evidenceIndex, candidateFindings: [finding()],
+    callModel: async (prompt) => reply(prompt, "dismiss", [entries[0].sources[0].sourceId],
+      "最终稿将两篇论文作为主题并列，甲使用 8 个智能体，乙使用 12 个智能体；没有声称机制相同。")
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.dismissedFindings.length, 1);
 });
 
 test("model errors cannot leak credentials into adjudication results", async () => {
