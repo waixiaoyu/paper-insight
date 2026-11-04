@@ -1,0 +1,144 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { buildFinalReportClaimEvidence } from "../weekly-report/final-report-claim-evidence.js";
+import { extractFinalReportClaimUnits } from "../weekly-report/final-report-claim-units.js";
+import {
+  buildFinalReportClaimPrompt,
+  evaluateFinalReportClaimUnits
+} from "../weekly-report/final-report-claim-evaluator.js";
+
+const markdown = [
+  "# 周报",
+  "## 报告导读",
+  "本期两项研究关注安全评估与防护。",
+  "## 本周研究观察",
+  "- **观察 1｜安全机制**",
+  "  - 发现：两项研究均在执行前设置安全门。",
+  "  - 适用边界：仅在受控任务验证。",
+  "## 本周趋势判断",
+  "- **趋势 1｜安全治理**",
+  "  - 变化：安全研究已全面成熟。"
+].join("\n");
+const input = {
+  status: "ready",
+  markdown,
+  paperIds: ["2610.34965", "2605.02697"],
+  papers: [
+    { paperId: "2610.34965", title: "The Target Agent Is Its Own Best Critic" },
+    { paperId: "2605.02697", title: "Executor-Side Progressive Risk-Gated Actuation" }
+  ]
+};
+const units = extractFinalReportClaimUnits(markdown).units;
+const draft = (paperId, method, sourceField) => ({
+  paperId,
+  paperDraft: {
+    paperId,
+    researchProblem: { text: "研究智能体安全。", evidenceRefs: [] },
+    methodFramework: { text: method, evidenceRefs: [`${sourceField}:0`] }
+  }
+});
+const evidenceIndex = buildFinalReportClaimEvidence({
+  input,
+  paperDrafts: [
+    draft("2610.34965", "失败后由批评者诊断攻击，再提出下一次攻击。", "method"),
+    draft("2605.02697", "在执行前复核动作并设置门控。", "method")
+  ],
+  evidenceEntries: ["2610.34965", "2605.02697"].map((paperId) => ({
+    paper: { id: paperId },
+    evidenceCard: {
+      paperId,
+      method: { sources: [{ sourceId: `${paperId}:S1:U000`, section: "Method", excerpt: "method source" }] }
+    }
+  }))
+});
+
+const finding = (overrides = {}) => ({
+  issueType: "mechanism_misgrouping",
+  level: "confirmed_mismatch",
+  quote: "两项研究均在执行前设置安全门。",
+  paperIds: ["2610.34965", "2605.02697"],
+  evidenceIds: ["2610.34965:methodFramework", "2605.02697:methodFramework"],
+  reason: "红队论文在攻击失败后诊断，不是执行前门控。",
+  suggestedEdit: "将红队论文与执行前门控工作分开表述。",
+  ...overrides
+});
+const response = (unit, verdict, findings = []) => JSON.stringify({ unitId: unit.unitId, verdict, findings });
+
+test("claim evaluator preserves valid findings when a later unit fails", async () => {
+  const seen = [];
+  const result = await evaluateFinalReportClaimUnits({
+    input, units, evidenceIndex,
+    callModel: async (prompt) => {
+      const unitId = JSON.parse(prompt).unit.unitId;
+      seen.push(unitId);
+      if (unitId === units[0].unitId) return response(units[0], "not_cross_paper");
+      if (unitId === units[1].unitId) return response(units[1], "finding", [finding()]);
+      throw new Error("model unavailable");
+    }
+  });
+  assert.equal(result.scope, "claim_pilot");
+  assert.equal(result.status, "incomplete");
+  assert.equal(result.findings.length, 1);
+  assert.equal(result.findings[0].lineNumber, 6);
+  assert.equal(result.findings[0].evidence[0].sources[0].sourceId, "2610.34965:S1:U000");
+  assert.deepEqual(result.failedUnits.map((entry) => entry.unitId), [units[2].unitId]);
+  assert.deepEqual(seen, units.map((unit) => unit.unitId));
+});
+
+test("claim evaluator retries only the invalid unit with a specific validation reason", async () => {
+  const prompts = [];
+  const result = await evaluateFinalReportClaimUnits({
+    input, units: [units[1]], evidenceIndex,
+    callModel: async (prompt) => {
+      prompts.push(JSON.parse(prompt));
+      return prompts.length === 1
+        ? response(units[1], "finding", [finding({ evidenceIds: ["unknown"] })])
+        : response(units[1], "finding", [finding()]);
+    }
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.calls.length, 2);
+  assert.match(prompts[1].responseFormatProblem, /证据编号/u);
+  assert.equal(result.findings.length, 1);
+});
+
+test("claim evaluator never confirms an unknown, foreign, unsupported or unquoted finding", async () => {
+  const invalid = [
+    finding({ evidenceIds: ["unknown"] }),
+    finding({ paperIds: ["2601.00001"] }),
+    finding({ quote: "最终稿没有这一句" }),
+    finding({ evidenceIds: ["2610.34965:researchProblem", "2605.02697:methodFramework"] })
+  ];
+  for (const item of invalid) {
+    let attempts = 0;
+    const result = await evaluateFinalReportClaimUnits({
+      input, units: [units[1]], evidenceIndex,
+      callModel: async () => { attempts += 1; return response(units[1], "finding", [item]); }
+    });
+    assert.equal(result.status, "incomplete");
+    assert.equal(result.findings.length, 0);
+    assert.equal(attempts, 2);
+  }
+});
+
+test("claim evaluator labels clean results as pilot coverage, not report approval", async () => {
+  const result = await evaluateFinalReportClaimUnits({
+    input, units: [units[0]], evidenceIndex,
+    callModel: async () => response(units[0], "no_target_issue")
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.scope, "claim_pilot");
+  assert.equal(result.findings.length, 0);
+  assert.equal(Object.hasOwn(result, "passed"), false);
+});
+
+test("claim prompt contains only pilot issue types and draft evidence identifiers", () => {
+  const prompt = JSON.parse(buildFinalReportClaimPrompt({ unit: units[1], input, evidenceIndex }));
+  assert.deepEqual(prompt.issueTypes, ["mechanism_misgrouping", "unsupported_trend"]);
+  assert.ok(prompt.evidence.some((entry) => entry.evidenceId === "2610.34965:methodFramework"));
+  assert.ok(prompt.evidence.every((entry) => !Object.hasOwn(entry, "sources")));
+  assert.deepEqual(prompt.selectedPapers[0], {
+    paperId: "2610.34965", title: "The Target Agent Is Its Own Best Critic"
+  });
+  assert.equal(Object.hasOwn(prompt, "finalMarkdown"), false);
+});
