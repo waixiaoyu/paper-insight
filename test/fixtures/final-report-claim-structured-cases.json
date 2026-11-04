@@ -1,0 +1,42 @@
+[
+  {
+    "caseId": "red_team_misgrouped_as_gate",
+    "traceId": "weekly-report-trace-c2e8a5bf-a52d-4d9d-87df-cf23744aa865",
+    "expected": "clear",
+    "quote": "三项研究均在智能体动作下发前设置独立核验层",
+    "issueType": "mechanism_misgrouping",
+    "level": "confirmed_mismatch",
+    "paperIds": ["2610.34965"],
+    "evidenceIds": ["2610.34965:methodFramework", "2610.34965:experimentsAndResults", "2610.34965:researchProblem"]
+  },
+  {
+    "caseId": "different_consensus_results_control",
+    "traceId": "weekly-report-trace-c2e8a5bf-a52d-4d9d-87df-cf23744aa865",
+    "expected": "supported",
+    "quote": "两文共同说明经典谱分析对LLM群体的预测力需要按智能体自身的偏移与消息依赖重新校准。",
+    "issueType": "mechanism_misgrouping",
+    "level": "insufficient_support",
+    "paperIds": ["2610.37699", "2610.34357"],
+    "evidenceIds": ["2610.37699:experimentsAndResults", "2610.34357:methodFramework", "2610.34357:experimentsAndResults"]
+  },
+  {
+    "caseId": "maturity_claim_from_two_domains",
+    "traceId": "weekly-report-trace-aa043006-d961-480f-8390-2646b3e97faa",
+    "expected": "clear",
+    "quote": "**趋势 2｜无标签异常检测趋成熟（发展中）**",
+    "issueType": "unsupported_trend",
+    "level": "insufficient_support",
+    "paperIds": ["2610.01223", "2609.20129"],
+    "evidenceIds": ["2610.01223:methodFramework", "2610.01223:readingValue.evidenceBoundary", "2609.20129:experimentsAndResults", "2609.20129:readingValue.evidenceBoundary"]
+  },
+  {
+    "caseId": "cross_domain_generalization_grouping",
+    "traceId": "weekly-report-trace-0eb4b116-e987-4cf4-b0b7-6a05b6651a18",
+    "expected": "borderline",
+    "quote": "多项工作在资源受限或模型未见过部署条件下评估泛化能力",
+    "issueType": "mechanism_misgrouping",
+    "level": "confirmed_mismatch",
+    "paperIds": ["2608.05926", "2609.08482"],
+    "evidenceIds": ["2608.05926:methodFramework", "2608.05926:experimentsAndResults", "2609.08482:experimentsAndResults"]
+  }
+]
