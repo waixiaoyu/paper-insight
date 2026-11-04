@@ -123,8 +123,10 @@ test("offline claim pilot keeps first-pass candidates separate from dismissed ad
   for (const round of result.reports[0].rounds) {
     assert.equal(round.status, "completed");
     assert.equal(round.candidateFindings.length, 1);
+    assert.equal(round.candidateFindings[0].quote, "两篇研究方法不同。");
     assert.equal(round.findings.length, 0);
     assert.equal(round.dismissedFindings.length, 1);
+    assert.equal(round.dismissedFindings[0].quote, "两篇研究方法不同。");
     assert.ok(round.firstPassComparison);
     assert.ok(round.comparison);
     assert.equal(round.calls.filter((call) => call.stage === "candidate").length, 2);
@@ -135,7 +137,9 @@ test("offline claim pilot keeps first-pass candidates separate from dismissed ad
     assert.equal(Object.hasOwn(round.units[1], "findings"), false);
   }
   assert.deepEqual(await readdir(trace), before);
-  assert.equal(JSON.parse(await readFile(outputPath, "utf8")).reports[0].rounds[0].findings.length, 0);
+  const saved = JSON.parse(await readFile(outputPath, "utf8")).reports[0].rounds[0];
+  assert.equal(saved.findings.length, 0);
+  assert.equal(saved.candidateFindings[0].quote, "两篇研究方法不同。");
 });
 
 test("offline claim pilot records a redacted incomplete adjudication without changing traces", async () => {

@@ -127,7 +127,11 @@ export const runOfflineFinalReportClaimPilot = async ({
     reports.push({ traceId, presentationFindings, rounds: attempts });
   }
 
-  const diagnostic = redactTraceValue({ createdAt: new Date().toISOString(), scope: "claim_pilot", reports });
+  // The same finding appears in both per-unit and aggregate views. Copy the JSON tree
+  // before redaction so repeated references are not mistaken for object cycles.
+  const diagnostic = redactTraceValue(JSON.parse(JSON.stringify({
+    createdAt: new Date().toISOString(), scope: "claim_pilot", reports
+  })));
   await mkdir(dirname(outputPath), { recursive: true });
   await writeFile(outputPath, `${JSON.stringify(diagnostic, null, 2)}\n`, { flag: "wx" });
   return diagnostic;
