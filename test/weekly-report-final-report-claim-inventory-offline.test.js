@@ -71,6 +71,9 @@ test("paired inventory comparison alternates order and preserves the Trace", asy
     "final_report_claim_inventory", "final_report_claim_evaluation"
   ]);
   assert.equal(result.callsUsed, 4);
+  assert.deepEqual(result.reports[0].rounds[0].control.comparison.unassessed, []);
+  assert.deepEqual(result.reports[0].rounds[0].experiment.comparison.unassessed, []);
+  assert.deepEqual(result.reports[0].rounds[0].control.comparison.missed, caseIds);
   assert.equal(JSON.parse(await readFile(outputPath, "utf8")).scope, "claim_inventory_ab");
   assert.deepEqual(await readdir(directory), before);
 });

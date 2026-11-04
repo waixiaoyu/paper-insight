@@ -21,6 +21,11 @@ const knownCases = FINAL_REPORT_CLAIM_PILOT_BASELINE.flatMap((report) =>
   report.cases.map((entry) => ({ ...entry, traceId: report.traceId })));
 const incomplete = (reason) => ({ status: "incomplete", reason,
   candidateFindings: [], calls: [], durationMs: 0 });
+const compareCase = (caseId, traceId, unitResults, findings) => {
+  const comparison = compareFinalReportClaimPilot({ traceId, unitResults, findings });
+  return Object.fromEntries(Object.entries(comparison).map(([kind, ids]) => [kind,
+    ids.filter((id) => id === caseId)]));
+};
 
 const loadCase = async (traceRoot, caseId) => {
   const baseline = knownCases.find((entry) => entry.id === caseId);
@@ -106,8 +111,8 @@ export const runOfflineFinalReportClaimInventoryComparison = async ({
               ...(evaluated.reason ? { reason: evaluated.reason } : {}),
               unitResult: evaluated.units[0], candidateFindings: evaluated.findings,
               calls: evaluated.calls, durationMs: evaluated.durationMs,
-              comparison: compareFinalReportClaimPilot({ traceId,
-                unitResults: evaluated.units, findings: evaluated.findings }) };
+              comparison: compareCase(caseId, traceId,
+                evaluated.units, evaluated.findings) };
           } else {
             const split = splitFinalReportClaimSpans({ unit: loaded.unit,
               markdown: loaded.input.markdown });
@@ -138,8 +143,8 @@ export const runOfflineFinalReportClaimInventoryComparison = async ({
               calls: [...inventory.calls.map((call) => ({ stage: "inventory", ...call })),
                 ...evaluated.calls.map((call) => ({ stage: "claim", ...call }))],
               durationMs: inventory.durationMs + evaluated.durationMs,
-              comparison: compareFinalReportClaimPilot({ traceId,
-                unitResults: [evaluated.unitResult], findings: evaluated.candidateFindings }) };
+              comparison: compareCase(caseId, traceId,
+                [evaluated.unitResult], evaluated.candidateFindings) };
           }
         } catch (error) {
           arms[arm] = incomplete(error?.code === "CALL_BUDGET_EXCEEDED"

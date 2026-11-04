@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-04-weekly-report-claim-structured-ab-design.md`; baseline acceptance in `WEEKLY_REPORT_AGENT_LOOP_DEV.md` §9.15.
 
+**Execution status (2026-11-04):** Tasks 1–3 are implemented and covered by automated tests; all four frozen cases reconstruct from the retained Trace. Task 4's real model comparison is pending because no model API key is configured in the current process, user environment, or machine environment. A fixed-response run on the real Trace verifies only the data path, not adjudication accuracy.
+
 ## Global Constraints
 
 - Implement only experiment B. Do not change the existing adjudicator, publication flow, quality gate, administrator interface, or published Markdown. Do not start the combined four-report replay in this plan.

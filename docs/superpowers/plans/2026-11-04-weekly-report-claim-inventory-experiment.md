@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-04-weekly-report-claim-structured-ab-design.md`; baseline acceptance in `WEEKLY_REPORT_AGENT_LOOP_DEV.md` §9.15.
 
+**Execution status (2026-11-04):** Tasks 1–4 are implemented and covered by automated tests. Task 5's real model comparison is pending because no model API key is configured in the current process, user environment, or machine environment. A fixed-response run on the real historical Trace verifies only the data path, not claim-detection quality.
+
 ## Global Constraints
 
 - Implement only experiment A. The structured source adjudication experiment has its own plan; do not combine or integrate with publication yet.
