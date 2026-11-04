@@ -4,6 +4,8 @@ import {
   buildFinalReportClaimAdjudicationInput,
   buildFinalReportClaimAdjudicationPrompt
 } from "../weekly-report/final-report-claim-adjudication-input.js";
+import { buildFinalReportClaimEvidence } from "../weekly-report/final-report-claim-evidence.js";
+import { buildFinalReportEvaluationInput } from "../weekly-report/final-report-evaluation-input.js";
 
 const ids = ["2610.34965", "2605.02697"];
 const unit = {
@@ -98,4 +100,53 @@ test("sensitive text and over-budget prompts are not sent", () => {
   };
   const largeCandidate = buildFinalReportClaimAdjudicationInput({ finding, unit, input: largeInput, evidenceIndex, ordinal: 0 });
   assert.equal(buildFinalReportClaimAdjudicationPrompt({ candidate: largeCandidate }).reason, "input_budget_exceeded");
+});
+
+test("adjudication refuses conflicting or unverifiable explicit arXiv paper versions", () => {
+  const rawDraft = (rawId) => {
+    const field = (text) => ({ text, evidenceRefs: ["method:0"] });
+    return { paperId: rawId, paperDraft: {
+      paperId: rawId, researchProblem: field("problem"), methodFramework: field("method"),
+      experimentsAndResults: field("result"), limitationsAndConstraints: [field("limit")],
+      readingValue: { whyWorthReading: field("value"), evidenceBoundary: field("boundary") }
+    } };
+  };
+  const build = (selectedVersion, draftVersion, evidenceVersion) => {
+    const selectedItems = ids.map((paperId) => ({
+      reviewResult: { paperId: `${paperId}${selectedVersion}` },
+      paper: { id: `https://arxiv.org/abs/${paperId}${selectedVersion}`, title: `Title ${paperId}` }
+    }));
+    const paperDrafts = ids.map((paperId) => rawDraft(`${paperId}${draftVersion}`));
+    const evidenceEntries = ids.map((paperId) => ({
+      paper: { id: `https://arxiv.org/abs/${paperId}${evidenceVersion}` },
+      evidenceCard: { paperId: `${paperId}${evidenceVersion}`,
+        method: { sources: [source(paperId, "S1:U000", `original ${paperId}`)] } }
+    }));
+    const builtInput = buildFinalReportEvaluationInput({
+      markdown: `## 本周研究观察\n${unit.text}`, selectedItems, paperDrafts
+    });
+    const builtEvidence = buildFinalReportClaimEvidence({
+      input: builtInput, paperDrafts, evidenceEntries
+    });
+    assert.equal(builtInput.status, "ready");
+    assert.equal(builtEvidence.status, "ready");
+    const cited = ids.map((paperId) => builtEvidence.byId.get(`${paperId}:methodFramework`));
+    return buildFinalReportClaimAdjudicationInput({
+      finding: { ...finding, evidence: cited }, unit, input: builtInput,
+      evidenceIndex: builtEvidence, ordinal: 0
+    });
+  };
+  assert.equal(build("v1", "v2", "v3").reason, "paper_version_mismatch");
+  assert.equal(build("v1", "", "v1").reason, "paper_version_unverified");
+  assert.equal(build("v1", "v1", "v1").status, "ready");
+});
+
+test("an explicit version cannot be treated as verified when the opposite artifact has no identity metadata", () => {
+  const partialInput = {
+    ...input, artifactIdentities: ids.map((paperId) => [`${paperId}v1`])
+  };
+  const candidate = buildFinalReportClaimAdjudicationInput({
+    finding, unit, input: partialInput, evidenceIndex, ordinal: 0
+  });
+  assert.equal(candidate.reason, "paper_version_unverified");
 });

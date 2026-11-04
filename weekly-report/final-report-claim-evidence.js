@@ -56,10 +56,13 @@ export const buildFinalReportClaimEvidence = ({ input, paperDrafts = [], evidenc
   }
 
   const cards = new Map();
+  const artifactIdentitiesByPaperId = new Map();
   for (const entry of Array.isArray(evidenceEntries) ? evidenceEntries : []) {
     const id = paperIdOf(entry?.paper?.id || entry?.evidenceCard?.paperId);
     if (!id || paperIdOf(entry?.evidenceCard?.paperId) !== id || cards.has(id)) continue;
     cards.set(id, entry.evidenceCard);
+    artifactIdentitiesByPaperId.set(id, [entry?.paper?.id, entry?.evidenceCard?.paperId]
+      .filter(Boolean).map(String));
   }
 
   const items = [];
@@ -75,5 +78,8 @@ export const buildFinalReportClaimEvidence = ({ input, paperDrafts = [], evidenc
       items.push({ evidenceId: `${id}:${fieldPath}`, paperId: id, fieldPath, text, evidenceRefs, sources, sourceIssues });
     }
   }
-  return { status: "ready", items, byId: new Map(items.map((item) => [item.evidenceId, item])) };
+  return {
+    status: "ready", items, byId: new Map(items.map((item) => [item.evidenceId, item])),
+    artifactIdentitiesByPaperId
+  };
 };

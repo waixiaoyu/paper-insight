@@ -3,6 +3,22 @@ import { redactTraceValue } from "./trace-store.js";
 
 const MAX_PROMPT_CHARS = 30_000;
 const incomplete = (candidateId, reason) => ({ status: "incomplete", candidateId, reason });
+const parsedPaperIdentity = (raw) => String(raw || "").match(/(\d{4}\.\d{4,5})(v\d+)?/iu);
+
+const paperIdentityIssue = (paperId, input, evidenceIndex) => {
+  const index = input.paperIds.indexOf(paperId);
+  const inputIdentities = input.artifactIdentities?.[index] || [];
+  const sourceIdentities = evidenceIndex.artifactIdentitiesByPaperId?.get(paperId) || [];
+  const raw = [...inputIdentities, ...sourceIdentities];
+  if (!raw.length) return "";
+  const parsed = raw.map(parsedPaperIdentity);
+  if (parsed.some((match) => !match || match[1] !== paperId)) return "paper_identity_mismatch";
+  const versions = parsed.map((match) => match[2]?.toLowerCase() || "");
+  if (new Set(versions.filter(Boolean)).size > 1) return "paper_version_mismatch";
+  if (versions.some(Boolean) && (!inputIdentities.length || !sourceIdentities.length
+    || versions.some((version) => !version))) return "paper_version_unverified";
+  return "";
+};
 
 export const buildFinalReportClaimAdjudicationInput = ({
   finding, unit, input, evidenceIndex, ordinal = 0
@@ -17,6 +33,10 @@ export const buildFinalReportClaimAdjudicationInput = ({
   }
   const drafts = finding.paperIds.map((paperId) => input.papers.find((paper) => paper.paperId === paperId));
   if (drafts.some((draft) => !draft)) return incomplete(candidateId, "missing_paper_draft");
+  for (const paperId of finding.paperIds) {
+    const issue = paperIdentityIssue(paperId, input, evidenceIndex);
+    if (issue) return incomplete(candidateId, issue);
+  }
 
   const sourcesById = new Map();
   for (const cited of finding.evidence) {

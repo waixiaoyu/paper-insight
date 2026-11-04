@@ -71,6 +71,10 @@ export const buildFinalReportEvaluationInput = ({
     status: "ready",
     markdown: finalMarkdown,
     paperIds: ids,
-    papers
+    papers,
+    artifactIdentities: selected.map((item, index) => [
+      item?.reviewResult?.paperId, item?.contextPacket?.paperId, item?.paper?.id,
+      drafts[index]?.paperId, drafts[index]?.paperDraft?.paperId
+    ].filter(Boolean).map(String))
   };
 };
