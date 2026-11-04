@@ -6,7 +6,7 @@ import { assertsNumericCorrection } from "./final-report-claim-evaluator.js";
 
 const VERDICTS = new Set(["uphold", "dismiss", "needs_review"]);
 const durationSince = (startedAt) => Math.max(0, Date.now() - startedAt);
-const assertsPairedNumericCorrection = (reason) => {
+export const assertsPairedNumericCorrection = (reason) => {
   const withoutPaperIds = String(reason).replace(/\b\d{4}\.\d{4,5}(?:v\d+)?\b/giu, "");
   const clauses = withoutPaperIds.split(/(?:[，,。；\n]|但是|但|而|却)/u);
   const report = /(?:报告|稿件|正文|最终稿)\s*(?:写|称|记载|标注|给出|记为)\s*(.*)/u;
