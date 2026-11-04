@@ -82,7 +82,11 @@ const validateResponse = (raw, unit, input, evidenceIndex) => {
       suggestedEdit
     });
   }
-  return { valid: true, value: { unitId: unit.unitId, status: "completed", verdict: parsed.verdict, findings } };
+  return { valid: true, value: {
+    unitId: unit.unitId, status: "completed", section: unit.section,
+    lineStart: unit.lineStart, lineEnd: unit.lineEnd, text: unit.text,
+    verdict: parsed.verdict, findings
+  } };
 };
 
 export const buildFinalReportClaimPrompt = ({ unit, input, evidenceIndex, repairReason = "" }) => JSON.stringify({
@@ -162,7 +166,11 @@ export const evaluateFinalReportClaimUnits = async ({ input, units, evidenceInde
       unitResults.push(result.value);
       findings.push(...result.value.findings);
     } else {
-      const failed = { unitId: unit.unitId, status: "incomplete", lineStart: unit.lineStart, reason: result.reason };
+      const failed = {
+        unitId: unit.unitId, status: "incomplete", section: unit.section,
+        lineStart: unit.lineStart, lineEnd: unit.lineEnd, text: unit.text,
+        reason: result.reason
+      };
       unitResults.push(failed);
       failedUnits.push(failed);
     }

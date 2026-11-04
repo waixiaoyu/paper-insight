@@ -129,6 +129,8 @@ test("claim evaluator labels clean results as pilot coverage, not report approva
   assert.equal(result.status, "completed");
   assert.equal(result.scope, "claim_pilot");
   assert.equal(result.findings.length, 0);
+  assert.equal(result.units[0].text, units[0].text);
+  assert.equal(result.units[0].lineStart, units[0].lineStart);
   assert.equal(Object.hasOwn(result, "passed"), false);
 });
 
