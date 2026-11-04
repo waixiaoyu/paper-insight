@@ -81,7 +81,9 @@ export const FINAL_REPORT_CLAIM_PILOT_BASELINE = Object.freeze([
   }
 ]);
 
-export const compareFinalReportClaimPilot = ({ traceId, unitResults = [], findings = [] } = {}) => {
+export const compareFinalReportClaimPilot = ({
+  traceId, unitResults = [], findings = [], unadjudicatedFindings = []
+} = {}) => {
   const baseline = FINAL_REPORT_CLAIM_PILOT_BASELINE.find((entry) => entry.traceId === traceId);
   const detected = [];
   const missed = [];
@@ -92,6 +94,12 @@ export const compareFinalReportClaimPilot = ({ traceId, unitResults = [], findin
   for (const entry of baseline?.cases || []) {
     const unit = unitResults.find((candidate) => entry.quoteFragments.some((fragment) => candidate.text?.includes(fragment)));
     if (!unit || unit.status !== "completed") {
+      unassessed.push(entry.id);
+      continue;
+    }
+    const pending = unadjudicatedFindings.some((finding) => finding.unitId === unit.unitId
+      && entry.quoteFragments.some((fragment) => finding.quote?.includes(fragment)));
+    if (pending) {
       unassessed.push(entry.id);
       continue;
     }

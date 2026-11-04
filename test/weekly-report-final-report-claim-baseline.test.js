@@ -64,6 +64,28 @@ test("pilot comparison separates unassessed units from completed misses", () => 
   assert.deepEqual(complete.unassessed, []);
 });
 
+test("unadjudicated candidates are unassessed rather than missed or clean", () => {
+  const consensus = "两文共同说明经典谱分析对LLM群体的预测力需要按智能体自身的偏移与消息依赖重新校准";
+  const comparison = compareFinalReportClaimPilot({
+    traceId: latest,
+    unitResults: [
+      { unitId: "clear", status: "completed", text: clearQuote },
+      { unitId: "consensus", status: "completed", text: consensus },
+      { unitId: "control", status: "completed", text: controlQuote }
+    ],
+    findings: [],
+    unadjudicatedFindings: [
+      { unitId: "clear", quote: clearQuote },
+      { unitId: "consensus", quote: consensus }
+    ]
+  });
+  assert.ok(comparison.unassessed.includes("red_team_misgrouped_as_gate"));
+  assert.ok(comparison.unassessed.includes("different_consensus_results_control"));
+  assert.ok(!comparison.missed.includes("red_team_misgrouped_as_gate"));
+  assert.ok(!comparison.falseWarnings.includes("different_consensus_results_control"));
+  assert.ok(!comparison.unassessed.includes("consensus_scope_control"));
+});
+
 test("pilot comparison reports a confirmed error on a supported control", () => {
   const comparison = compareFinalReportClaimPilot({
     traceId: latest,
