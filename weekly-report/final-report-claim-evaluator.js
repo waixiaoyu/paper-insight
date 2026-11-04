@@ -1,3 +1,5 @@
+import { redactTraceValue } from "./trace-store.js";
+
 const ISSUE_TYPES = new Set(["mechanism_misgrouping", "unsupported_trend"]);
 const LEVELS = new Set(["confirmed_mismatch", "insufficient_support", "needs_review"]);
 const VERDICTS = new Set(["not_cross_paper", "no_target_issue", "finding", "needs_review"]);
@@ -46,7 +48,8 @@ const validateResponse = (raw, unit, input, evidenceIndex) => {
     for (let lineNumber = unit.lineStart; lineNumber <= unit.lineEnd; lineNumber += 1) {
       if (markdownLines[lineNumber - 1]?.includes(quote)) matchingLines.push(lineNumber);
     }
-    if (!quote || matchingLines.length !== 1 || !unit.text.includes(quote)) {
+    if (!quote || matchingLines.length !== 1 || !unit.text.includes(quote)
+      || (unit.targetQuote && !unit.targetQuote.includes(quote))) {
       return { valid: false, reason: "引用原句必须出现在该目标段落的唯一一行中。" };
     }
     const paperIds = Array.isArray(item.paperIds) ? item.paperIds.map(String) : [];
@@ -105,6 +108,9 @@ const validateResponse = (raw, unit, input, evidenceIndex) => {
 export const buildFinalReportClaimPrompt = ({ unit, input, evidenceIndex, repairReason = "" }) => JSON.stringify({
   task: repairReason ? "final_report_claim_response_repair" : "final_report_claim_evaluation",
   unit: { unitId: unit.unitId, section: unit.section, text: unit.text },
+  ...(unit.contextText ? { parentUnitText: unit.contextText } : {}),
+  ...(unit.targetQuote ? { targetQuote: unit.targetQuote } : {}),
+  ...(unit.targetQuote ? { papers: input.papers } : {}),
   selectedPaperIds: input.paperIds,
   selectedPapers: input.papers.map(({ paperId, title }) => ({ paperId, title: String(title || "") })),
   evidence: evidenceIndex.items.map(({ evidenceId, paperId, fieldPath, text }) => ({ evidenceId, paperId, fieldPath, text })),
@@ -159,12 +165,18 @@ export const evaluateFinalReportClaimUnits = async ({ input, units, evidenceInde
         throw error;
       }
       const callStartedAt = Date.now();
+      const prompt = buildFinalReportClaimPrompt({
+        unit, input, evidenceIndex,
+        repairReason: attemptType === "response_repair" ? result.reason : ""
+      });
+      if (unit.targetQuote && (prompt.length > 30_000 || redactTraceValue(prompt) !== prompt)) {
+        result = { valid: false, reason: prompt.length > 30_000
+          ? "input_budget_exceeded" : "sensitive_input" };
+        break;
+      }
       let raw;
       try {
-        raw = await callModel(buildFinalReportClaimPrompt({
-          unit, input, evidenceIndex,
-          repairReason: attemptType === "response_repair" ? result.reason : ""
-        }), { role: "final_report_claim_evaluation", attemptType, signal });
+        raw = await callModel(prompt, { role: "final_report_claim_evaluation", attemptType, signal });
       } catch (error) {
         if (error?.name === "AbortError") throw error;
         result = { valid: false, reason: "模型调用失败，当前条目未完成。" };

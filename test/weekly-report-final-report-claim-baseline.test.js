@@ -64,6 +64,16 @@ test("pilot comparison separates unassessed units from completed misses", () => 
   assert.deepEqual(complete.unassessed, []);
 });
 
+test("a valid finding survives an incomplete parent while other cases remain unassessed", () => {
+  const comparison = compareFinalReportClaimPilot({ traceId: latest,
+    unitResults: [{ unitId: "partial", status: "incomplete", text: `${clearQuote}。${controlQuote}。` }],
+    findings: [{ unitId: "partial", issueType: "mechanism_misgrouping",
+      level: "confirmed_mismatch", quote: clearQuote, paperIds: ["2610.34965"] }] });
+  assert.ok(comparison.detected.includes("red_team_misgrouped_as_gate"));
+  assert.ok(comparison.unassessed.includes("consensus_scope_control"));
+  assert.equal(comparison.missed.length, 0);
+});
+
 test("unadjudicated candidates are unassessed rather than missed or clean", () => {
   const consensus = "两文共同说明经典谱分析对LLM群体的预测力需要按智能体自身的偏移与消息依赖重新校准";
   const comparison = compareFinalReportClaimPilot({

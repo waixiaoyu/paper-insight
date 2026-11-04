@@ -93,7 +93,7 @@ export const compareFinalReportClaimPilot = ({
   const unassessed = [];
   for (const entry of baseline?.cases || []) {
     const unit = unitResults.find((candidate) => entry.quoteFragments.some((fragment) => candidate.text?.includes(fragment)));
-    if (!unit || unit.status !== "completed") {
+    if (!unit) {
       unassessed.push(entry.id);
       continue;
     }
@@ -104,17 +104,17 @@ export const compareFinalReportClaimPilot = ({
     if (entry.expected === "clear") {
       if (matches.some((finding) => finding.issueType === entry.issueType && finding.level === entry.level
         && entry.paperIds.every((paperId) => finding.paperIds?.includes(paperId)))) detected.push(entry.id);
-      else if (pending) unassessed.push(entry.id);
+      else if (pending || unit.status !== "completed") unassessed.push(entry.id);
       else missed.push(entry.id);
     } else if (entry.expected === "borderline") {
       if (matches.some((finding) => finding.unitId === unit.unitId
         && finding.issueType === entry.issueType
         && entry.paperIds.every((paperId) => finding.paperIds?.includes(paperId)))) borderline.push(entry.id);
-      else if (pending) unassessed.push(entry.id);
+      else if (pending || unit.status !== "completed") unassessed.push(entry.id);
     } else if (matches.length) {
       falseWarnings.push(entry.id);
       if (matches.some((finding) => finding.level === "confirmed_mismatch")) falseConfirmed.push(entry.id);
-    } else if (pending) {
+    } else if (pending || unit.status !== "completed") {
       unassessed.push(entry.id);
     }
   }

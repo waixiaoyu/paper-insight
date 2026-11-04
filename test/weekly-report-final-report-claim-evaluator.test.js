@@ -85,6 +85,42 @@ test("claim evaluator preserves valid findings when a later unit fails", async (
   assert.deepEqual(seen, units.map((unit) => unit.unitId));
 });
 
+test("experimental claim target is optional and a finding cannot quote another sentence", async () => {
+  const ordinary = JSON.parse(buildFinalReportClaimPrompt({ unit: units[1], input, evidenceIndex }));
+  assert.equal(Object.hasOwn(ordinary, "parentUnitText"), false);
+  assert.equal(Object.hasOwn(ordinary, "targetQuote"), false);
+  assert.equal(Object.hasOwn(ordinary, "papers"), false);
+  const targetedUnit = { ...units[1], contextText: units[1].text,
+    targetQuote: "两项研究均在执行前设置安全门。" };
+  const targeted = JSON.parse(buildFinalReportClaimPrompt({ unit: targetedUnit, input, evidenceIndex }));
+  assert.equal(targeted.parentUnitText, units[1].text);
+  assert.equal(targeted.targetQuote, targetedUnit.targetQuote);
+  assert.equal(targeted.papers.length, 2);
+  const result = await evaluateFinalReportClaimUnits({ input, units: [targetedUnit], evidenceIndex,
+    callModel: async () => response(targetedUnit, "finding", [finding({ quote: "仅在受控任务验证。" })]) });
+  assert.equal(result.status, "incomplete");
+  assert.equal(result.findings.length, 0);
+});
+
+test("experimental response repair stops when the full prompt exceeds its budget", async () => {
+  const targetedUnit = { ...units[1], contextText: units[1].text,
+    targetQuote: "两项研究均在执行前设置安全门。" };
+  const baseEvidence = { ...evidenceIndex,
+    items: evidenceIndex.items.map((item, index) => index ? item : { ...item, text: "" }) };
+  const baseLength = buildFinalReportClaimPrompt({ unit: targetedUnit, input,
+    evidenceIndex: baseEvidence }).length;
+  const paddedEvidence = { ...baseEvidence,
+    items: baseEvidence.items.map((item, index) => index
+      ? item : { ...item, text: "x".repeat(29_990 - baseLength) }) };
+  let modelCalls = 0;
+  const result = await evaluateFinalReportClaimUnits({ input, units: [targetedUnit],
+    evidenceIndex: paddedEvidence,
+    callModel: async () => { modelCalls += 1; return "{"; } });
+  assert.equal(modelCalls, 1);
+  assert.equal(result.status, "incomplete");
+  assert.equal(result.failedUnits[0].reason, "input_budget_exceeded");
+});
+
 test("claim evaluator retries only the invalid unit with a specific validation reason", async () => {
   const prompts = [];
   const result = await evaluateFinalReportClaimUnits({
