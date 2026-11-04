@@ -122,3 +122,15 @@ test("exclusive output, redacted errors, and call budget cannot yield false comp
   assert.equal(exhausted.cases[0].rounds[0].experiment.reason, "call_budget_exceeded");
   assert.equal(exhausted.cases[0].rounds[1].control.status, "unadjudicated");
 });
+
+test("provider abort remains distinct from the runner's call cap", async () => {
+  const { traceRoot } = await makeTrace();
+  const result = await runOfflineStructuredClaimComparison({ traceRoot,
+    selectors: [selector], rounds: 1, maxCalls: 40,
+    outputPath: join(traceRoot, "provider-abort.json"),
+    callModel: async () => { const error = new Error("request cancelled");
+      error.name = "AbortError"; throw error; } });
+  assert.equal(result.cases[0].rounds[0].control.reason, "model_aborted");
+  assert.equal(result.cases[0].rounds[0].experiment.reason, "model_aborted");
+  assert.equal(result.callsUsed, 2);
+});

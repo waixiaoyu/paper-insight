@@ -74,6 +74,7 @@ export const runOfflineFinalReportClaimInventoryComparison = async ({
     if (callsUsed >= maxCalls) {
       const error = new Error("Model-call budget exhausted.");
       error.name = "AbortError";
+      error.code = "CALL_BUDGET_EXCEEDED";
       throw error;
     }
     callsUsed += 1;
@@ -141,8 +142,9 @@ export const runOfflineFinalReportClaimInventoryComparison = async ({
                 unitResults: [evaluated.unitResult], findings: evaluated.candidateFindings }) };
           }
         } catch (error) {
-          arms[arm] = incomplete(error?.name === "AbortError"
-            ? "call_budget_exceeded" : "experiment_error");
+          arms[arm] = incomplete(error?.code === "CALL_BUDGET_EXCEEDED"
+            ? "call_budget_exceeded" : error?.name === "AbortError"
+              ? "model_aborted" : "experiment_error");
         }
       }
       attempts.push({ round, callOrder, control: arms.control, experiment: arms.experiment });

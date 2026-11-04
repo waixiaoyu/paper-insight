@@ -115,3 +115,14 @@ test("model errors are redacted and call exhaustion is not a clean arm", async (
   assert.equal(exhausted.reports[0].rounds[0].experiment.reason, "call_budget_exceeded");
   assert.equal(exhausted.reports[0].rounds[1].control.status, "incomplete");
 });
+
+test("a model-side abort is not reported as call-budget exhaustion", async () => {
+  const { traceRoot } = await makeTrace();
+  const result = await runOfflineFinalReportClaimInventoryComparison({ traceRoot,
+    caseIds, rounds: 1, maxCalls: 60, outputPath: join(traceRoot, "abort.json"),
+    callModel: async () => { const error = new Error("request cancelled");
+      error.name = "AbortError"; throw error; } });
+  assert.equal(result.reports[0].rounds[0].control.reason, "model_aborted");
+  assert.equal(result.reports[0].rounds[0].experiment.reason, "model_aborted");
+  assert.equal(result.callsUsed, 2);
+});
