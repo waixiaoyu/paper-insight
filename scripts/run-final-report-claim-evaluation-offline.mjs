@@ -5,11 +5,13 @@ import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FINAL_REPORT_CLAIM_PILOT_BASELINE, compareFinalReportClaimPilot } from "../weekly-report/final-report-claim-baseline.js";
+import { adjudicateFinalReportClaimFindings } from "../weekly-report/final-report-claim-adjudicator.js";
 import { buildFinalReportClaimEvidence } from "../weekly-report/final-report-claim-evidence.js";
 import { evaluateFinalReportClaimUnits } from "../weekly-report/final-report-claim-evaluator.js";
 import { extractFinalReportClaimUnits } from "../weekly-report/final-report-claim-units.js";
 import { buildFinalReportEvaluationInput } from "../weekly-report/final-report-evaluation-input.js";
 import { findFinalReportPresentationDefects } from "../weekly-report/final-report-presentation.js";
+import { redactTraceValue } from "../weekly-report/trace-store.js";
 
 const readJson = async (path) => JSON.parse(await readFile(path, "utf8"));
 
@@ -77,24 +79,55 @@ export const runOfflineFinalReportClaimPilot = async ({
     const presentationFindings = input?.status === "ready" ? findFinalReportPresentationDefects(input) : [];
     const attempts = [];
     for (let round = 1; round <= rounds; round += 1) {
-      const result = failure || await evaluateFinalReportClaimUnits({
+      const first = failure || await evaluateFinalReportClaimUnits({
         input, units: units?.status === "ready" ? units.units : [], evidenceIndex, callModel
       });
-      const normalized = !failure && units?.status !== "ready"
-        ? { ...result, reason: units.reason, detail: units.detail }
-        : result;
+      const second = failure ? {
+        status: "incomplete", findings: [], reviewFindings: [], dismissedFindings: [],
+        unadjudicatedFindings: [], adjudications: [], calls: [], durationMs: 0
+      } : await adjudicateFinalReportClaimFindings({
+        input, units: first.units, evidenceIndex, candidateFindings: first.findings, callModel
+      });
+      const status = first.status === "completed" && second.status === "completed" ? "completed" : "incomplete";
+      const reportUnits = first.units.map((unit) => {
+        if (!Object.hasOwn(unit, "findings")) return unit;
+        const { findings, ...rest } = unit;
+        return { ...rest, candidateFindings: findings };
+      });
+      const calls = [
+        ...first.calls.map((call) => ({ stage: "candidate", ...call })),
+        ...second.calls.map((call) => ({ stage: "adjudication", ...call }))
+      ];
       attempts.push({
         round,
-        ...normalized,
+        scope: "claim_pilot", status,
+        ...(!failure && units?.status !== "ready"
+          ? { reason: units.reason, detail: units.detail }
+          : first.reason ? { reason: first.reason, detail: first.detail } : {}),
+        units: reportUnits,
+        failedUnits: first.failedUnits,
+        candidateFindings: first.findings,
+        findings: second.findings,
+        reviewFindings: second.reviewFindings,
+        dismissedFindings: second.dismissedFindings,
+        unadjudicatedFindings: second.unadjudicatedFindings,
+        adjudications: second.adjudications,
+        calls,
+        stageDurationsMs: { firstPass: first.durationMs, adjudication: second.durationMs },
+        durationMs: first.durationMs + second.durationMs,
+        firstPassComparison: compareFinalReportClaimPilot({
+          traceId, unitResults: first.units, findings: first.findings
+        }),
         comparison: compareFinalReportClaimPilot({
-          traceId, unitResults: normalized.units, findings: normalized.findings
+          traceId, unitResults: first.units, findings: second.findings,
+          unadjudicatedFindings: second.unadjudicatedFindings
         })
       });
     }
     reports.push({ traceId, presentationFindings, rounds: attempts });
   }
 
-  const diagnostic = { createdAt: new Date().toISOString(), scope: "claim_pilot", reports };
+  const diagnostic = redactTraceValue({ createdAt: new Date().toISOString(), scope: "claim_pilot", reports });
   await mkdir(dirname(outputPath), { recursive: true });
   await writeFile(outputPath, `${JSON.stringify(diagnostic, null, 2)}\n`, { flag: "wx" });
   return diagnostic;
@@ -110,9 +143,10 @@ if (isMainModule) {
   });
   for (const report of result.reports) {
     const details = report.rounds.map((round) =>
-      `第 ${round.round} 轮：${round.status}；检出 ${round.comparison.detected.length}，`+
+      `第 ${round.round} 轮：${round.status}；首轮检出 ${round.firstPassComparison.detected.length}，复核后检出 ${round.comparison.detected.length}，`+
       `漏检 ${round.comparison.missed.length}，误报 ${round.comparison.falseConfirmed.length}，`+
-      `未完成条目 ${round.failedUnits.length}，模型调用 ${round.calls.length}，耗时 ${round.durationMs} 毫秒`
+      `未完成条目 ${round.failedUnits.length}，未完成候选 ${round.unadjudicatedFindings.length}，`+
+      `模型调用 ${round.calls.length}，耗时 ${round.durationMs} 毫秒`
     );
     process.stdout.write(`${report.traceId}：${details.join("；")}\n`);
   }

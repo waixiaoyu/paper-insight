@@ -93,3 +93,68 @@ test("offline claim pilot never overwrites an existing diagnostic", async () => 
   }), { code: "EEXIST" });
   assert.equal(await readFile(outputPath, "utf8"), "keep this file");
 });
+
+const firstPassWithCandidate = (prompt) => {
+  const { unit } = JSON.parse(prompt);
+  if (unit.section !== "observation") {
+    return JSON.stringify({ unitId: unit.unitId, verdict: "no_target_issue", findings: [] });
+  }
+  return JSON.stringify({ unitId: unit.unitId, verdict: "finding", findings: [{
+    issueType: "mechanism_misgrouping", level: "insufficient_support",
+    quote: "两篇研究方法不同。", paperIds: [paperId],
+    evidenceIds: [`${paperId}:methodFramework`],
+    reason: "需要核对两篇研究的方法关系。", suggestedEdit: "分别描述方法。"
+  }] });
+};
+
+test("offline claim pilot keeps first-pass candidates separate from dismissed adjudications", async () => {
+  const { root, trace } = await makeTrace();
+  const before = await readdir(trace);
+  const outputPath = join(root, "two-stage-diagnostic.json");
+  const result = await runOfflineFinalReportClaimPilot({
+    traceRoot: root, traceIds: [traceId], rounds: 2, outputPath,
+    callModel: async (prompt, options) => options.role === "final_report_claim_adjudication"
+      ? JSON.stringify({
+        candidateId: JSON.parse(prompt).candidateId, verdict: "dismiss",
+        reason: "原文只支持不同方法的主题并列。", sourceIds: [`${paperId}:S1:U000`]
+      })
+      : firstPassWithCandidate(prompt)
+  });
+  for (const round of result.reports[0].rounds) {
+    assert.equal(round.status, "completed");
+    assert.equal(round.candidateFindings.length, 1);
+    assert.equal(round.findings.length, 0);
+    assert.equal(round.dismissedFindings.length, 1);
+    assert.ok(round.firstPassComparison);
+    assert.ok(round.comparison);
+    assert.equal(round.calls.filter((call) => call.stage === "candidate").length, 2);
+    assert.equal(round.calls.filter((call) => call.stage === "adjudication").length, 1);
+    assert.ok(round.stageDurationsMs.firstPass >= 0);
+    assert.ok(round.stageDurationsMs.adjudication >= 0);
+    assert.equal(round.units[1].candidateFindings.length, 1);
+    assert.equal(Object.hasOwn(round.units[1], "findings"), false);
+  }
+  assert.deepEqual(await readdir(trace), before);
+  assert.equal(JSON.parse(await readFile(outputPath, "utf8")).reports[0].rounds[0].findings.length, 0);
+});
+
+test("offline claim pilot records a redacted incomplete adjudication without changing traces", async () => {
+  const { root, trace } = await makeTrace();
+  const before = await readdir(trace);
+  const outputPath = join(root, "error-diagnostic.json");
+  const result = await runOfflineFinalReportClaimPilot({
+    traceRoot: root, traceIds: [traceId], rounds: 1, outputPath,
+    callModel: async (prompt, options) => {
+      if (options.role !== "final_report_claim_adjudication") return firstPassWithCandidate(prompt);
+      throw new Error("Authorization: Bearer example-token");
+    }
+  });
+  const round = result.reports[0].rounds[0];
+  assert.equal(round.status, "incomplete");
+  assert.equal(round.candidateFindings.length, 1);
+  assert.equal(round.unadjudicatedFindings.length, 1);
+  assert.equal(round.findings.length, 0);
+  assert.equal(round.calls.at(-1).errorName, "ModelCallError");
+  assert.doesNotMatch(await readFile(outputPath, "utf8"), /example-token|Authorization|Bearer/u);
+  assert.deepEqual(await readdir(trace), before);
+});
