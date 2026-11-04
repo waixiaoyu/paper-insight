@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-04-weekly-report-claim-adjudication-design.md`; original pilot `docs/superpowers/specs/2026-11-03-weekly-report-claim-evaluation-design.md`; broader scope `WEEKLY_REPORT_AGENT_LOOP_DEV.md` §9.15.
 
+**Execution status (2026-11-04):** Tasks 1–4 are implemented and tested. Task 5 replay and source audit ran, but the pilot failed its stated acceptance criteria; see the result section in the adjudication design. No live integration followed. The checkboxes below remain the original step instructions, not a quality-acceptance claim.
+
 ## Global Constraints
 
 - Keep the existing first-pass scope: only `## 报告导读` and `## 本周研究观察` / `## 本周趋势判断`, and only `mechanism_misgrouping` / `unsupported_trend`.

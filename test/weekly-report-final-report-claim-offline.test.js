@@ -3,7 +3,10 @@ import { mkdtemp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { runOfflineFinalReportClaimPilot } from "../scripts/run-final-report-claim-evaluation-offline.mjs";
+import {
+  formatFinalReportClaimPilotSummary,
+  runOfflineFinalReportClaimPilot
+} from "../scripts/run-final-report-claim-evaluation-offline.mjs";
 
 const traceId = "fixture-trace";
 const paperId = "2610.34965";
@@ -161,4 +164,18 @@ test("offline claim pilot records a redacted incomplete adjudication without cha
   assert.equal(round.calls.at(-1).errorName, "ModelCallError");
   assert.doesNotMatch(await readFile(outputPath, "utf8"), /example-token|Authorization|Bearer/u);
   assert.deepEqual(await readdir(trace), before);
+});
+
+test("console summary reports all false warnings, not only confirmed mismatches", () => {
+  const summary = formatFinalReportClaimPilotSummary({
+    traceId,
+    rounds: [{
+      round: 1, status: "completed",
+      firstPassComparison: { detected: [] },
+      comparison: { detected: [], missed: [], falseWarnings: ["supported_control"], falseConfirmed: [] },
+      failedUnits: [], unadjudicatedFindings: [], calls: [], durationMs: 10
+    }]
+  });
+  assert.match(summary, /误报 1/u);
+  assert.match(summary, /明确错配误报 0/u);
 });

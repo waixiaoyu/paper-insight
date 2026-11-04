@@ -140,18 +140,22 @@ export const runOfflineFinalReportClaimPilot = async ({
 const isMainModule = Boolean(process.argv[1])
   && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url));
 
+export const formatFinalReportClaimPilotSummary = (report) => {
+  const details = report.rounds.map((round) =>
+    `第 ${round.round} 轮：${round.status}；首轮检出 ${round.firstPassComparison.detected.length}，复核后检出 ${round.comparison.detected.length}，`+
+    `漏检 ${round.comparison.missed.length}，误报 ${round.comparison.falseWarnings.length}，明确错配误报 ${round.comparison.falseConfirmed.length}，`+
+    `未完成条目 ${round.failedUnits.length}，未完成候选 ${round.unadjudicatedFindings.length}，`+
+    `模型调用 ${round.calls.length}，耗时 ${round.durationMs} 毫秒`
+  );
+  return `${report.traceId}：${details.join("；")}`;
+};
+
 if (isMainModule) {
   const { callWeeklyReportAgentModel } = await import("../server.js");
   const result = await runOfflineFinalReportClaimPilot({
     callModel: (prompt, options) => callWeeklyReportAgentModel(prompt, options)
   });
   for (const report of result.reports) {
-    const details = report.rounds.map((round) =>
-      `第 ${round.round} 轮：${round.status}；首轮检出 ${round.firstPassComparison.detected.length}，复核后检出 ${round.comparison.detected.length}，`+
-      `漏检 ${round.comparison.missed.length}，误报 ${round.comparison.falseConfirmed.length}，`+
-      `未完成条目 ${round.failedUnits.length}，未完成候选 ${round.unadjudicatedFindings.length}，`+
-      `模型调用 ${round.calls.length}，耗时 ${round.durationMs} 毫秒`
-    );
-    process.stdout.write(`${report.traceId}：${details.join("；")}\n`);
+    process.stdout.write(`${formatFinalReportClaimPilotSummary(report)}\n`);
   }
 }
