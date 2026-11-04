@@ -134,6 +134,24 @@ test("claim evaluator labels clean results as pilot coverage, not report approva
   assert.equal(Object.hasOwn(result, "passed"), false);
 });
 
+test("a one-paper result discrepancy cannot be reported as a cross-paper trend", async () => {
+  let attempts = 0;
+  const result = await evaluateFinalReportClaimUnits({
+    input, units: [units[2]], evidenceIndex,
+    callModel: async () => {
+      attempts += 1;
+      return response(units[2], "finding", [finding({
+        issueType: "unsupported_trend", level: "insufficient_support",
+        quote: "安全研究已全面成熟。",
+        paperIds: ["2610.34965"], evidenceIds: ["2610.34965:methodFramework"]
+      })]);
+    }
+  });
+  assert.equal(result.status, "incomplete");
+  assert.equal(result.findings.length, 0);
+  assert.equal(attempts, 2);
+});
+
 test("claim prompt contains only pilot issue types and draft evidence identifiers", () => {
   const prompt = JSON.parse(buildFinalReportClaimPrompt({ unit: units[1], input, evidenceIndex }));
   assert.deepEqual(prompt.issueTypes, ["mechanism_misgrouping", "unsupported_trend"]);
@@ -143,4 +161,6 @@ test("claim prompt contains only pilot issue types and draft evidence identifier
     paperId: "2610.34965", title: "The Target Agent Is Its Own Best Critic"
   });
   assert.equal(Object.hasOwn(prompt, "finalMarkdown"), false);
+  assert.match(prompt.rules.join(" "), /小标题本身/u);
+  assert.match(prompt.rules.join(" "), /逐篇稿件.*未写.*不代表.*原文/u);
 });

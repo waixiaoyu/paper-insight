@@ -47,6 +47,9 @@ const validateResponse = (raw, unit, input, evidenceIndex) => {
       || paperIds.some((paperId) => !selected.has(paperId))) {
       return { valid: false, reason: "发现引用了未入选、重复或缺失的论文编号。" };
     }
+    if (item.issueType === "unsupported_trend" && paperIds.length < 2) {
+      return { valid: false, reason: "跨论文趋势问题必须涉及至少两篇论文；单篇数字或结果差异不属于本试点。" };
+    }
     const evidenceIds = Array.isArray(item.evidenceIds) ? item.evidenceIds.map(String) : [];
     if (!evidenceIds.length || new Set(evidenceIds).size !== evidenceIds.length) {
       return { valid: false, reason: "发现缺少有效且不重复的证据编号。" };
@@ -98,7 +101,9 @@ export const buildFinalReportClaimPrompt = ({ unit, input, evidenceIndex, repair
   issueTypes: ["mechanism_misgrouping", "unsupported_trend"],
   rules: [
     "只检查本条导读或研究观察／趋势是否把不同机制的论文错归为同一种方法，或把少量、不同对象的研究概括成过宽趋势。其他文风或格式问题不在本次试点范围。",
+    "观察或趋势的小标题本身也是读者看到的结论，必须与发现／变化及适用边界一起核对。领域已成熟、整体转向等状态判断不能只由本期少量、不同对象的论文推出。",
     "研究对象、干预位置、结果指标、结果方向和适用边界只在与当前问题有关时比较，不是逐项门禁。",
+    "逐篇稿件是精简工件，逐篇稿件未写某个数字不代表原文不存在。不要报告孤立数字或单篇实验结果的差异；unsupported_trend 必须涉及至少两篇论文的共同趋势断言。",
     "若无这两类问题，返回 no_target_issue；若不含跨论文断言，返回 not_cross_paper。二者仅表示本试点未发现目标问题，不表示整稿通过。",
     "只有报告问题时才返回发现；quote 从本条的一行原样复制，paperIds 仅使用入选论文，evidenceIds 仅使用给出的证据编号，不要抄写来源摘录。",
     "来源足以证明最终稿与逐篇稿件明确相反时使用 confirmed_mismatch；只是不足以支撑宽泛趋势时使用 insufficient_support；无法确定语义时使用 needs_review。",

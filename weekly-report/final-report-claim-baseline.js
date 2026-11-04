@@ -60,6 +60,14 @@ export const FINAL_REPORT_CLAIM_PILOT_BASELINE = Object.freeze([
       {
         id: "edge_gpu_constraint_control", expected: "supported",
         quoteFragments: ["BALANCE 在 24GB GPU 上联合分配计算与内存资源"]
+      },
+      {
+        id: "chart_cross_city_r2_control", expected: "supported",
+        quoteFragments: ["跨城掩码恢复取得 R²=0.75"]
+      },
+      {
+        id: "apiot_guard_result_control", expected: "supported",
+        quoteFragments: ["APIOT 的 Overseer 确定性守卫将 30 次任务的成功率由 27/30 提升至 29/30"]
       }
     ]
   }
@@ -70,6 +78,7 @@ export const compareFinalReportClaimPilot = ({ traceId, unitResults = [], findin
   const detected = [];
   const missed = [];
   const falseConfirmed = [];
+  const falseWarnings = [];
   const borderline = [];
   const unassessed = [];
   for (const entry of baseline?.cases || []) {
@@ -85,10 +94,13 @@ export const compareFinalReportClaimPilot = ({ traceId, unitResults = [], findin
         && entry.paperIds.some((paperId) => finding.paperIds.includes(paperId)))) detected.push(entry.id);
       else missed.push(entry.id);
     } else if (entry.expected === "borderline") {
-      if (matches.some((finding) => finding.issueType === entry.issueType)) borderline.push(entry.id);
-    } else if (matches.some((finding) => finding.level === "confirmed_mismatch")) {
-      falseConfirmed.push(entry.id);
+      if (findings.some((finding) => finding.unitId === unit.unitId
+        && finding.issueType === entry.issueType
+        && entry.paperIds.some((paperId) => finding.paperIds?.includes(paperId)))) borderline.push(entry.id);
+    } else if (matches.length) {
+      falseWarnings.push(entry.id);
+      if (matches.some((finding) => finding.level === "confirmed_mismatch")) falseConfirmed.push(entry.id);
     }
   }
-  return { detected, missed, falseConfirmed, borderline, unassessed };
+  return { detected, missed, falseConfirmed, falseWarnings, borderline, unassessed };
 };

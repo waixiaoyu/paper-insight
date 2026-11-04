@@ -14,6 +14,9 @@ test("pilot baseline covers four reports with in-section positives and controls"
   assert.ok(FINAL_REPORT_CLAIM_PILOT_BASELINE.every((report) => report.cases.some((entry) => entry.expected === "supported")));
   assert.ok(FINAL_REPORT_CLAIM_PILOT_BASELINE.find((report) => report.traceId === latest)
     .cases.some((entry) => entry.id === "red_team_misgrouped_as_gate"));
+  const september = FINAL_REPORT_CLAIM_PILOT_BASELINE.find((report) => report.traceId.includes("0eb4b116"));
+  assert.ok(september.cases.some((entry) => entry.id === "chart_cross_city_r2_control"));
+  assert.ok(september.cases.some((entry) => entry.id === "apiot_guard_result_control"));
 });
 
 test("pilot comparison detects a source-bound positive and keeps a clean control", () => {
@@ -61,4 +64,24 @@ test("pilot comparison reports a confirmed error on a supported control", () => 
     findings: [{ unitId: "control", level: "confirmed_mismatch", quote: controlQuote, paperIds: ["2610.37699"] }]
   });
   assert.deepEqual(comparison.falseConfirmed, ["consensus_scope_control"]);
+  assert.deepEqual(comparison.falseWarnings, ["consensus_scope_control"]);
+});
+
+test("pilot comparison tracks softer false warnings on source-supported numbers", () => {
+  const comparison = compareFinalReportClaimPilot({
+    traceId: "weekly-report-trace-0eb4b116-e987-4cf4-b0b7-6a05b6651a18",
+    unitResults: [{ unitId: "trend", status: "completed", text: "跨城掩码恢复取得 R²=0.75" }],
+    findings: [{ unitId: "trend", issueType: "unsupported_trend", level: "insufficient_support", quote: "跨城掩码恢复取得 R²=0.75", paperIds: ["2609.08482"] }]
+  });
+  assert.deepEqual(comparison.falseWarnings, ["chart_cross_city_r2_control"]);
+  assert.deepEqual(comparison.falseConfirmed, []);
+});
+
+test("pilot comparison recognizes a borderline concern elsewhere in the same observation", () => {
+  const comparison = compareFinalReportClaimPilot({
+    traceId: "weekly-report-trace-d243b3e4-34eb-4e2a-a8ee-5eb21af49ccb",
+    unitResults: [{ unitId: "observation", status: "completed", text: "三项工作采用同一机制思路。三者均把安全或正确性约束从模型推理转移到外部运行时机制。" }],
+    findings: [{ unitId: "observation", issueType: "mechanism_misgrouping", level: "insufficient_support", quote: "三者均把安全或正确性约束从模型推理转移到外部运行时机制。", paperIds: ["2610.20780"] }]
+  });
+  assert.deepEqual(comparison.borderline, ["different_interventions_same_mechanism"]);
 });
