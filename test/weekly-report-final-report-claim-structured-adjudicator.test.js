@@ -69,6 +69,7 @@ test("missing rows, foreign sources and ungrounded judgments receive one repair 
     valid({ assertedClaim: "另一处断言" }),
     valid({ verdict: "approved" }),
     valid({ reason: "报告写准确率 75%，原文写准确率 62%，应改为 62%。" }),
+    valid({ assertedClaim: `稿件声称：${quote} 另有报告 AUROC 应为 0.8 的数字纠错。` }),
     valid({ paperChecks: valid().paperChecks.map((row, index) => index ? row : {
       ...row, resultDirection: "报告写准确率 75%，原文写准确率 62%，应改为 62%。"
     }) })

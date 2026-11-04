@@ -75,8 +75,10 @@ const validateResponse = (raw, candidate) => {
     || !/[\u3400-\u9fff]/u.test(reason)) {
     return { valid: false, reason: "复核缺少原句锚点、逐篇比较或中文原因。" };
   }
-  if (assertsNumericCorrection(`${comparison}\n${reason}`)
-    || assertsPairedNumericCorrection(`${comparison}\n${reason}`)) {
+  const extraClaim = assertedClaim.replace(candidate.finding.quote, "");
+  const judgmentText = `${extraClaim}\n${comparison}\n${reason}`;
+  if (assertsNumericCorrection(judgmentText)
+    || assertsPairedNumericCorrection(judgmentText)) {
     return { valid: false, reason: "独立数字或指标纠错不在本次复核范围。" };
   }
   if (!Array.isArray(parsed.paperChecks)) {

@@ -5,7 +5,7 @@ const MAX_PROMPT_CHARS = 30_000;
 const incomplete = (candidateId, reason) => ({ status: "incomplete", candidateId, reason });
 const parsedPaperIdentity = (raw) => String(raw || "").match(/(\d{4}\.\d{4,5})(v\d+)?/iu);
 
-const paperIdentityIssue = (paperId, input, evidenceIndex) => {
+export const paperIdentityIssue = (paperId, input, evidenceIndex) => {
   const index = input.paperIds.indexOf(paperId);
   const inputIdentities = input.artifactIdentities?.[index] || [];
   const sourceIdentities = evidenceIndex.artifactIdentitiesByPaperId?.get(paperId) || [];

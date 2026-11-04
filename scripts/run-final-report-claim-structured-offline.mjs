@@ -61,6 +61,7 @@ export const runOfflineStructuredClaimComparison = async ({
     || !Number.isInteger(maxCalls) || maxCalls < 1) {
     throw new TypeError("Invalid structured claim comparison settings.");
   }
+  if (maxCalls > 40) throw new RangeError("Structured comparison call cap cannot exceed 40.");
   const selectedCases = selectors || await defaultSelectors();
   if (!Array.isArray(selectedCases)) throw new TypeError("Structured cases must be an array.");
   let callsUsed = 0;

@@ -134,3 +134,11 @@ test("provider abort remains distinct from the runner's call cap", async () => {
   assert.equal(result.cases[0].rounds[0].experiment.reason, "model_aborted");
   assert.equal(result.callsUsed, 2);
 });
+
+test("structured comparison cannot raise its stage call cap above 40", async () => {
+  const { traceRoot } = await makeTrace();
+  await assert.rejects(runOfflineStructuredClaimComparison({ traceRoot,
+    selectors: [selector], rounds: 1, maxCalls: 41,
+    outputPath: join(traceRoot, "over-cap.json"), callModel: answer
+  }), { name: "RangeError" });
+});

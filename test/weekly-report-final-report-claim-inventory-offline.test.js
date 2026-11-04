@@ -74,6 +74,8 @@ test("paired inventory comparison alternates order and preserves the Trace", asy
   assert.deepEqual(result.reports[0].rounds[0].control.comparison.unassessed, []);
   assert.deepEqual(result.reports[0].rounds[0].experiment.comparison.unassessed, []);
   assert.deepEqual(result.reports[0].rounds[0].control.comparison.missed, caseIds);
+  assert.equal(result.reports[0].rounds[0].experiment.inventoryCoverage.status, "missed");
+  assert.equal(result.reports[0].rounds[0].experiment.missStage, "inventory");
   assert.equal(JSON.parse(await readFile(outputPath, "utf8")).scope, "claim_inventory_ab");
   assert.deepEqual(await readdir(directory), before);
 });
@@ -88,6 +90,25 @@ test("a repaired Trace is refused without a model request", async () => {
   assert.equal(calls, 0);
   assert.equal(result.reports[0].rounds[0].control.status, "incomplete");
   assert.equal(result.reports[0].rounds[0].experiment.status, "incomplete");
+});
+
+test("a selected-paper and Evidence Card version conflict is refused before either arm calls the model", async () => {
+  const { traceRoot, directory } = await makeTrace();
+  const selectionPath = join(directory, "selection-artifacts.json");
+  const evidencePath = join(directory, "evidence-artifacts.json");
+  const selection = JSON.parse(await readFile(selectionPath, "utf8"));
+  selection.selected[0].reviewResult = { paperId: `${paperIds[0]}v1` };
+  const evidence = JSON.parse(await readFile(evidencePath, "utf8"));
+  evidence.succeeded[0].paper.id = `${paperIds[0]}v2`;
+  await writeFile(selectionPath, JSON.stringify(selection));
+  await writeFile(evidencePath, JSON.stringify(evidence));
+  let calls = 0;
+  const result = await runOfflineFinalReportClaimInventoryComparison({ traceRoot, caseIds,
+    rounds: 1, outputPath: join(traceRoot, "version-conflict.json"),
+    callModel: async () => { calls += 1; throw new Error("should not call"); } });
+  assert.equal(calls, 0);
+  assert.equal(result.reports[0].rounds[0].control.reason, "paper_version_mismatch");
+  assert.equal(result.reports[0].rounds[0].experiment.reason, "paper_version_mismatch");
 });
 
 test("exclusive output creation leaves an existing diagnostic untouched", async () => {
@@ -128,4 +149,68 @@ test("a model-side abort is not reported as call-budget exhaustion", async () =>
   assert.equal(result.reports[0].rounds[0].control.reason, "model_aborted");
   assert.equal(result.reports[0].rounds[0].experiment.reason, "model_aborted");
   assert.equal(result.callsUsed, 2);
+});
+
+test("inventory comparison cannot raise its stage call cap above 60", async () => {
+  const { traceRoot } = await makeTrace();
+  await assert.rejects(runOfflineFinalReportClaimInventoryComparison({ traceRoot,
+    caseIds, rounds: 1, maxCalls: 61, outputPath: join(traceRoot, "over-cap.json"),
+    callModel: noIssue }), { name: "RangeError" });
+});
+
+test("a partial valid finding is retained but the case remains unassessed for acceptance", async () => {
+  const { traceRoot } = await makeTrace();
+  const result = await runOfflineFinalReportClaimInventoryComparison({ traceRoot, caseIds,
+    rounds: 1, outputPath: join(traceRoot, "partial.json"),
+    callModel: async (prompt, options) => {
+      const request = JSON.parse(prompt);
+      if (options.role === "final_report_claim_inventory") return JSON.stringify({
+        unitId: request.unit.unitId,
+        spans: request.spans.map(({ spanId }, index) => ({ spanId,
+          claims: [{ quote: index ? "两篇研究测试了不同对象。" : "无标签异常检测趋成熟",
+            claimKind: index ? "other_cross_paper" : "trend_or_status", paperIds }],
+          noTargetReason: "" }))
+      });
+      if (options.role === "final_report_claim_evaluation" && request.targetQuote) {
+        if (request.targetQuote.includes("两篇研究")) throw new Error("model unavailable");
+        return JSON.stringify({ unitId: request.unit.unitId, verdict: "finding", findings: [{
+          issueType: "unsupported_trend", level: "insufficient_support",
+          quote: "无标签异常检测趋成熟", paperIds,
+          evidenceIds: paperIds.map((id) => `${id}:methodFramework`),
+          reason: "两篇研究的对象不同，不能推出整个领域趋成熟。",
+          suggestedEdit: "只描述已测方法的结果。"
+        }] });
+      }
+      return JSON.stringify({ unitId: request.unit.unitId, verdict: "no_target_issue", findings: [] });
+    } });
+  const experiment = result.reports[0].rounds[0].experiment;
+  assert.equal(experiment.status, "incomplete");
+  assert.equal(experiment.candidateFindings.length, 1);
+  assert.deepEqual(experiment.observedComparison.detected, caseIds);
+  assert.deepEqual(experiment.comparison.detected, []);
+  assert.deepEqual(experiment.comparison.unassessed, caseIds);
+  assert.equal(result.status, "incomplete");
+});
+
+test("a listed target with no finding is attributed to claim evaluation, not inventory", async () => {
+  const { traceRoot } = await makeTrace();
+  const result = await runOfflineFinalReportClaimInventoryComparison({ traceRoot, caseIds,
+    rounds: 1, outputPath: join(traceRoot, "listed-but-missed.json"),
+    callModel: async (prompt, options) => {
+      const request = JSON.parse(prompt);
+      if (options.role === "final_report_claim_inventory") return JSON.stringify({
+        unitId: request.unit.unitId,
+        spans: request.spans.map(({ spanId }, index) => ({ spanId,
+          claims: index ? [] : [{ quote: "无标签异常检测趋成熟",
+            claimKind: "trend_or_status", paperIds }],
+          noTargetReason: index ? "本段说明研究边界。" : "" }))
+      });
+      return JSON.stringify({ unitId: request.unit.unitId,
+        verdict: "no_target_issue", findings: [] });
+    } });
+  const experiment = result.reports[0].rounds[0].experiment;
+  assert.equal(experiment.status, "completed");
+  assert.equal(experiment.inventoryCoverage.status, "listed");
+  assert.deepEqual(experiment.comparison.missed, caseIds);
+  assert.equal(experiment.missStage, "claim_evaluation");
 });
