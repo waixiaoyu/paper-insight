@@ -2,7 +2,7 @@ const ISSUE_TYPES = new Set(["mechanism_misgrouping", "unsupported_trend"]);
 const LEVELS = new Set(["confirmed_mismatch", "insufficient_support", "needs_review"]);
 const VERDICTS = new Set(["not_cross_paper", "no_target_issue", "finding", "needs_review"]);
 
-const assertsNumericCorrection = (value) => {
+export const assertsNumericCorrection = (value) => {
   const text = String(value || "");
   const metric = String.raw`(?:R(?:\^?2|²)|AUROC|MAE|TPR|准确率|成功率|得分|分数|\d+(?:\.\d+)?\s*(?:%|dB|分))`;
   const correction = String.raw`(?:需核对|应为|改为|不符|有误|错误|不一致)`;
