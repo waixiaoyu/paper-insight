@@ -38,6 +38,14 @@ test("inventory classifies every exact span and retains its source position", as
   assert.equal(result.calls.length, 1);
 });
 
+test("inventory prompt treats single-paper enumerations as non-target spans", () => {
+  const request = buildFinalReportClaimInventoryPrompt({ unit, spans, input });
+  assert.equal(request.status, "ready");
+  const rules = JSON.parse(request.prompt).rules;
+  assert.ok(rules.some((rule) => rule.includes("单篇事实")
+    && rule.includes("claims") && rule.includes("一项")));
+});
+
 test("invalid inventory receives one local format repair with a reason", async () => {
   const prompts = [];
   const result = await inventoryFinalReportClaimUnit({ unit, spans, input,
@@ -50,6 +58,44 @@ test("invalid inventory receives one local format repair with a reason", async (
   assert.equal(prompts.length, 2);
   assert.match(prompts[1].responseFormatProblem, /逐段|覆盖/u);
   assert.equal(JSON.stringify(prompts[1]).includes("raw model output"), false);
+});
+
+test("invalid inventory identifies the failing claim field without retaining its value", async () => {
+  const response = valid();
+  response.spans[0].claims[0].quote = "not in span";
+  const prompts = [];
+  const result = await inventoryFinalReportClaimUnit({ unit, spans, input,
+    callModel: async (prompt) => {
+      prompts.push(JSON.parse(prompt));
+      return prompts.length === 1 ? JSON.stringify(response) : JSON.stringify(valid());
+    } });
+  assert.equal(result.status, "completed");
+  assert.equal(result.calls[0].validationField, "spans[0].claims[0].quote");
+  assert.match(result.calls[0].validationReason, /引文/u);
+  assert.match(prompts[1].responseFormatProblem, /spans\[0\]\.claims\[0\]\.quote/u);
+  assert.equal(JSON.stringify(result).includes("not in span"), false);
+});
+
+test("inventory diagnostics distinguish claim kind, paper mapping and span coverage", async () => {
+  const cases = [
+    { field: "spans[0].claims[0].claimKind", change: (response) => {
+      response.spans[0].claims[0].claimKind = "invented";
+    } },
+    { field: "spans[0].claims[0].paperIds", change: (response) => {
+      response.spans[0].claims[0].paperIds = ["unknown", input.paperIds[1]];
+    } },
+    { field: "spans", change: (response) => {
+      response.spans.pop();
+    } }
+  ];
+  for (const entry of cases) {
+    const response = valid();
+    entry.change(response);
+    const result = await inventoryFinalReportClaimUnit({ unit, spans, input,
+      callModel: async () => JSON.stringify(response) });
+    assert.equal(result.status, "incomplete");
+    assert.equal(result.calls[0].validationField, entry.field);
+  }
 });
 
 test("missing, duplicate, foreign, or ambiguous claims never become clean", async () => {

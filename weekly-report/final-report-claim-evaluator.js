@@ -20,28 +20,37 @@ const parseResponse = (raw) => {
 };
 
 const validateResponse = (raw, unit, input, evidenceIndex) => {
+  const invalid = (fieldPath, reason) => ({ valid: false, fieldPath, reason });
   let parsed;
   try {
     parsed = parseResponse(raw);
   } catch {
-    return { valid: false, reason: "响应不是完整的 JSON 对象。" };
+    return invalid("response", "响应不是完整的 JSON 对象。");
   }
-  if (!parsed || parsed.unitId !== unit.unitId || !VERDICTS.has(parsed.verdict)
-    || !Array.isArray(parsed.findings) || parsed.findings.length > 5) {
-    return { valid: false, reason: "条目编号、判断类型或 findings 结构不符合要求。" };
+  if (!parsed || parsed.unitId !== unit.unitId) {
+    return invalid("unitId", "条目编号不符合当前目标段落。");
+  }
+  if (!VERDICTS.has(parsed.verdict)) {
+    return invalid("verdict", "判断类型不符合要求。");
+  }
+  if (!Array.isArray(parsed.findings) || parsed.findings.length > 5) {
+    return invalid("findings", "findings 必须是最多五项的数组。");
   }
   const hasFinding = parsed.verdict === "finding" || parsed.verdict === "needs_review";
   if (hasFinding !== (parsed.findings.length > 0)) {
-    return { valid: false, reason: "判断类型与发现数量不一致。" };
+    return invalid("verdict", "判断类型与发现数量不一致。");
   }
 
   const selected = new Set(input.paperIds);
   const markdownLines = input.markdown.split(/\r?\n/u);
   const findings = [];
-  for (const item of parsed.findings) {
-    if (!item || !ISSUE_TYPES.has(item.issueType) || !LEVELS.has(item.level)
+  for (const [index, item] of parsed.findings.entries()) {
+    if (!item || !ISSUE_TYPES.has(item.issueType)) {
+      return invalid(`findings[${index}].issueType`, "发现的问题类型无效。");
+    }
+    if (!LEVELS.has(item.level)
       || (parsed.verdict === "needs_review") !== (item.level === "needs_review")) {
-      return { valid: false, reason: "发现的问题类型或判断等级无效。" };
+      return invalid(`findings[${index}].level`, "发现的判断等级无效或与 verdict 不一致。");
     }
     const quote = String(item.quote || "").trim();
     const matchingLines = [];
@@ -50,34 +59,40 @@ const validateResponse = (raw, unit, input, evidenceIndex) => {
     }
     if (!quote || matchingLines.length !== 1 || !unit.text.includes(quote)
       || (unit.targetQuote && !unit.targetQuote.includes(quote))) {
-      return { valid: false, reason: "引用原句必须出现在该目标段落的唯一一行中。" };
+      return invalid(`findings[${index}].quote`, "引用原句必须出现在该目标段落的唯一一行中。");
     }
     const paperIds = Array.isArray(item.paperIds) ? item.paperIds.map(String) : [];
     if (!paperIds.length || new Set(paperIds).size !== paperIds.length
       || paperIds.some((paperId) => !selected.has(paperId))) {
-      return { valid: false, reason: "发现引用了未入选、重复或缺失的论文编号。" };
+      return invalid(`findings[${index}].paperIds`, "发现引用了未入选、重复或缺失的论文编号。");
     }
     if (item.issueType === "unsupported_trend" && paperIds.length < 2) {
-      return { valid: false, reason: "跨论文趋势问题必须涉及至少两篇论文；单篇数字或结果差异不属于本试点。" };
+      return invalid(`findings[${index}].paperIds`,
+        "跨论文趋势问题必须涉及至少两篇论文；单篇数字或结果差异不属于本试点。");
     }
     const evidenceIds = Array.isArray(item.evidenceIds) ? item.evidenceIds.map(String) : [];
     if (!evidenceIds.length || new Set(evidenceIds).size !== evidenceIds.length) {
-      return { valid: false, reason: "发现缺少有效且不重复的证据编号。" };
+      return invalid(`findings[${index}].evidenceIds`, "发现缺少有效且不重复的证据编号。");
     }
     const evidence = evidenceIds.map((id) => evidenceIndex.byId.get(id));
     if (evidence.some((entry) => !entry || !paperIds.includes(entry.paperId)
       || entry.sourceIssues.length || !entry.sources.length
       || entry.sources.some((source) => !source.sourceId || !source.excerpt))
       || paperIds.some((paperId) => !evidence.some((entry) => entry.paperId === paperId))) {
-      return { valid: false, reason: "证据编号与相关论文不符，或缺少可追溯的原文来源。" };
+      return invalid(`findings[${index}].evidenceIds`,
+        "证据编号与相关论文不符，或缺少可追溯的原文来源。");
     }
     const reason = String(item.reason || "").trim();
     const suggestedEdit = String(item.suggestedEdit || "").trim();
     if (!/[\u3400-\u9fff]/u.test(reason) || !suggestedEdit) {
-      return { valid: false, reason: "发现缺少中文原因或局部修改建议。" };
+      return invalid(!/[\u3400-\u9fff]/u.test(reason)
+        ? `findings[${index}].reason` : `findings[${index}].suggestedEdit`,
+      "发现缺少中文原因或局部修改建议。");
     }
     if (assertsNumericCorrection(reason) || assertsNumericCorrection(suggestedEdit)) {
-      return { valid: false, reason: "数字或指标核对不在跨论文结论试点范围；删除独立数字纠错，仅说明所引原句的跨论文关系。" };
+      return invalid(assertsNumericCorrection(reason)
+        ? `findings[${index}].reason` : `findings[${index}].suggestedEdit`,
+      "数字或指标核对不在跨论文结论试点范围；删除独立数字纠错，仅说明所引原句的跨论文关系。");
     }
     findings.push({
       unitId: unit.unitId,
@@ -125,6 +140,7 @@ export const buildFinalReportClaimPrompt = ({ unit, input, evidenceIndex, repair
     "数字错误核对不在本试点范围。reason 和 suggestedEdit 不得添加独立的数字或指标纠错，也不要因为精简工件没有某个数字就声称原文与稿件不符。",
     "若无这两类问题，返回 no_target_issue；若不含跨论文断言，返回 not_cross_paper。二者仅表示本试点未发现目标问题，不表示整稿通过。",
     "只有报告问题时才返回发现；quote 从本条的一行原样复制，paperIds 仅使用入选论文，evidenceIds 仅使用给出的证据编号，不要抄写来源摘录。",
+    ...(unit.targetQuote ? ["定向核对只判断 targetQuote；findings.quote 必须从 targetQuote 精确复制连续片段，不得引用 parentUnitText 的其他文字。若 targetQuote 本身无目标问题，返回 no_target_issue。"] : []),
     "来源足以证明最终稿与逐篇稿件明确相反时使用 confirmed_mismatch；只是不足以支撑宽泛趋势时使用 insufficient_support；无法确定语义时使用 needs_review。",
     "用简明中文说明实际差异及最小修改建议。只返回一个 JSON 对象，不要 Markdown 代码围栏。"
   ],
@@ -167,7 +183,8 @@ export const evaluateFinalReportClaimUnits = async ({ input, units, evidenceInde
       const callStartedAt = Date.now();
       const prompt = buildFinalReportClaimPrompt({
         unit, input, evidenceIndex,
-        repairReason: attemptType === "response_repair" ? result.reason : ""
+        repairReason: attemptType === "response_repair"
+          ? `${result.fieldPath ? `${result.fieldPath}：` : ""}${result.reason}` : ""
       });
       if (unit.targetQuote && (prompt.length > 30_000 || redactTraceValue(prompt) !== prompt)) {
         result = { valid: false, reason: prompt.length > 30_000
@@ -188,7 +205,8 @@ export const evaluateFinalReportClaimUnits = async ({ input, units, evidenceInde
         unitId: unit.unitId,
         attemptType,
         durationMs: durationSince(callStartedAt),
-        ...(result.valid ? {} : { validationReason: result.reason })
+        ...(result.valid ? {} : { validationField: result.fieldPath,
+          validationReason: result.reason })
       });
       if (result.valid) break;
     }

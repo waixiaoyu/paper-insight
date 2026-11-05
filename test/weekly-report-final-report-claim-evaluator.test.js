@@ -138,6 +138,29 @@ test("claim evaluator retries only the invalid unit with a specific validation r
   assert.equal(result.findings.length, 1);
 });
 
+test("claim evaluator identifies malformed response fields without retaining invalid values", async () => {
+  const variants = [
+    { response: { unitId: "wrong", verdict: "no_target_issue", findings: [] }, field: "unitId" },
+    { response: { unitId: units[1].unitId, verdict: "invented", findings: [] }, field: "verdict" },
+    { response: { unitId: units[1].unitId, verdict: "finding", findings: "invalid" }, field: "findings" },
+    { response: { unitId: units[1].unitId, verdict: "finding",
+      findings: [finding({ quote: "not from final report" })] }, field: "findings[0].quote" }
+  ];
+  for (const entry of variants) {
+    const prompts = [];
+    const result = await evaluateFinalReportClaimUnits({ input, units: [units[1]], evidenceIndex,
+      callModel: async (prompt) => {
+        prompts.push(JSON.parse(prompt));
+        return prompts.length === 1 ? JSON.stringify(entry.response)
+          : response(units[1], "no_target_issue");
+      } });
+    assert.equal(result.status, "completed");
+    assert.equal(result.calls[0].validationField, entry.field);
+    assert.ok(prompts[1].responseFormatProblem.includes(entry.field));
+    assert.equal(JSON.stringify(result).includes("not from final report"), false);
+  }
+});
+
 test("a cross-paper finding cannot smuggle an unrelated numeric correction into its explanation", async () => {
   const prompts = [];
   const result = await evaluateFinalReportClaimUnits({

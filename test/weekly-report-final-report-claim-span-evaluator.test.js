@@ -42,6 +42,8 @@ test("inventoried claims see only their papers and retain full parent context", 
       const request = JSON.parse(prompt);
       requests.push(request);
       assert.equal(request.parentUnitText, unit.text);
+      assert.ok(request.rules.some((rule) => rule.includes("findings.quote")
+        && rule.includes("targetQuote")));
       assert.deepEqual(request.papers.map((paper) => paper.paperId), request.selectedPaperIds);
       assert.ok(request.selectedPapers.every((paper) => request.selectedPaperIds.includes(paper.paperId)));
       assert.ok(request.evidence.every((item) => request.selectedPaperIds.includes(item.paperId)));
