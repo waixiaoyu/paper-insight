@@ -30,7 +30,7 @@ const compareCase = (caseId, traceId, unitResults, findings) => {
 const unassessedCase = (caseId) => ({ detected: [], missed: [], falseConfirmed: [],
   falseWarnings: [], borderline: [], unassessed: [caseId] });
 
-const loadCase = async (traceRoot, caseId) => {
+export const loadCase = async (traceRoot, caseId) => {
   const baseline = knownCases.find((entry) => entry.id === caseId);
   if (!baseline) return { status: "incomplete", reason: "unknown_case" };
   const traceId = baseline.traceId;

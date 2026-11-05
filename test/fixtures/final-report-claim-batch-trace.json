@@ -1,0 +1,2809 @@
+{
+  "schemaVersion": 1,
+  "traces": [
+    {
+      "traceId": "weekly-report-trace-c2e8a5bf-a52d-4d9d-87df-cf23744aa865",
+      "caseIds": [
+        "different_consensus_results_control",
+        "red_team_misgrouped_as_gate"
+      ],
+      "provenance": {
+        "assembled-report.json": "a53e713edade01cfa2acfcd7ebcfdb3a89e752abf19756da5eec36e4af54404f",
+        "selection-artifacts.json": "9f34b55e6c1e38cf6b72c6015dcad033b175f3a7e75308c4ed8eda5558689f03",
+        "paper-drafts.json": "96fbf6ed72e12331eb141fe79f8afc1ac3e8cf769aa839ec44bf8e8b87cb7917",
+        "evidence-artifacts.json": "a1f4c2d97ffd56d5a7613153189760716212e2f6854d88e40f5f531b022a3110"
+      },
+      "artifacts": {
+        "assembled-report.json": {
+          "markdown": "# 周报\n## 本周研究观察\n- **观察 1｜经典共识理论需按智能体重校准**\n  - 发现：两项研究将经典网络与共识理论用于LLM智能体群体：一项实测多个模型的更新算子，发现代数连通性对最终群体均值方差的解释力为零；另一项用sheaf Laplacian证明一致性时间由拓扑决定并在不同拓扑上得到量级验证。两文共同说明经典谱分析对LLM群体的预测力需要按智能体自身的偏移与消息依赖重新校准。\n  - 适用边界：前一项结论限于实测的八个0.5B–9B指令微调模型，后一项实验使用五个Mistral 7B智能体与模拟sheaf。\n- **观察 2｜安全边界前移到动作执行前**\n  - 发现：三项研究均在智能体动作下发前设置独立核验层：一项将红队循环分解为批评与提案角色并测得自批评加外部提案的攻击成功率最高；一项提出执行器契约在派发前做版本与租约复核并在竞态试验中全部原子拒绝；一项在执行前拦截写调用并提升基准成功率。三者都把安全边界放在动作执行前的最后环节而非生成阶段。\n  - 适用边界：效果依赖具体基准与框架，其中一项在部分基准上提升混合，更换用户模拟器后主要增益消失。"
+        },
+        "selection-artifacts.json": {
+          "selected": [
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.37699",
+                "title": "Network Topology Does Not Matter: The Breakdown of Classical Consensus in LLM Populations"
+              },
+              "reviewResult": {
+                "paperId": "2610.37699"
+              },
+              "contextPacket": {
+                "paperId": "2610.37699"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2605.11735",
+                "title": "U-STS-LLM: A Unified Spatio-Temporal Steered Large Language Model for Traffic Prediction and Imputation"
+              },
+              "reviewResult": {
+                "paperId": "2605.11735"
+              },
+              "contextPacket": {
+                "paperId": "2605.11735"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.34965",
+                "title": "The Target Agent Is Its Own Best Critic but a Poor Proposer: Self-Improved Red Teaming"
+              },
+              "reviewResult": {
+                "paperId": "2610.34965"
+              },
+              "contextPacket": {
+                "paperId": "2610.34965"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2605.02697",
+                "title": "Executor-Side Progressive Risk-Gated Actuation for Agentic AI in Wireless Supervisory Control"
+              },
+              "reviewResult": {
+                "paperId": "2605.02697"
+              },
+              "contextPacket": {
+                "paperId": "2605.02697"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.34357",
+                "title": "6G Reasoning Agent Societies: Composition, Scaling, and Consistency-Time Laws"
+              },
+              "reviewResult": {
+                "paperId": "2610.34357"
+              },
+              "contextPacket": {
+                "paperId": "2610.34357"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.36264",
+                "title": "The Inbox as a Coordination Primitive for LLM Agent Societies"
+              },
+              "reviewResult": {
+                "paperId": "2610.36264"
+              },
+              "contextPacket": {
+                "paperId": "2610.36264"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.38620",
+                "title": "Think Before You Act: Decision Gate for LLM Agents"
+              },
+              "reviewResult": {
+                "paperId": "2610.38620"
+              },
+              "contextPacket": {
+                "paperId": "2610.38620"
+              }
+            }
+          ]
+        },
+        "paper-drafts.json": {
+          "succeeded": [
+            {
+              "paperId": "2610.37699",
+              "paperDraft": {
+                "paperId": "2610.37699",
+                "researchProblem": {
+                  "text": "随着多个语言模型智能体互联系统日益普遍，能否预测一个群体的最终共识成为关键问题。经典分布式共识理论认为，若智能体反复平均邻居观点，群体收敛速率由图的代数连通度λ₂决定，使网络拓扑成为系统设计者的首要关注点。但该理论依赖三个结构假设：更新是加权平均、群体均值守恒、权重只依赖图而非消息内容。论文实证检验语言模型是否偏离这些假设，方法是直接测量更新算子而非假定其形式。",
+                  "evidenceRefs": [
+                    "problem:0",
+                    "problem:1"
+                  ]
+                },
+                "methodFramework": {
+                  "text": "研究对象是LLM智能体的观点更新规则。方法是不假定更新形式，而是在先前状态、同伴状态和消息措辞的网格上经验测量更新算子，并用实现权重λ=(x′ᵢ−xᵢ)/(xⱼ−xᵢ)将其与经典理论对接：λ∈(0,1)为正常平均，λ<0表示排斥同伴。置信度通过对两位数字答案的token分布取期望而确定性读出，避免采样噪声。网格经双线性插值得到拟合算子，用于在真实小群体旁验证预测精度，并扩展到10⁴智能体规模。",
+                  "evidenceRefs": [
+                    "method:0",
+                    "method:1",
+                    "systemDesign:2"
+                  ]
+                },
+                "experimentsAndResults": {
+                  "text": "主要发现是经典共识理论对LLM群体基本失效。在八个0.5B至9B模型上，三个结构假设均被违反：例如Qwen2.5-0.5B有68.3%的更新逃出观点凸包、38.0%出现严格负权重。在10⁴智能体模拟中，代数连通度λ₂和平均度对最终群体均值的独特解释力为零，而改变模型可使虚假命题上的最终置信度相差最多0.82。0.5B和1.5B群体在所有测试拓扑下均收敛到对已知虚假命题的坚定信念；边界是结论限于0.5B–9B参数规模的开源模型。",
+                  "evidenceRefs": [
+                    "results:0",
+                    "results:1",
+                    "results:4"
+                  ]
+                },
+                "limitationsAndConstraints": [
+                  {
+                    "text": "测试模型参数规模为0.5B到9B，结论可能无法直接外推到GPT、Claude或Gemini等规模大得多的前沿模型，且这些模型的token概率通常不完全可得，论文的读取方法无法直接应用于它们。",
+                    "evidenceRefs": [
+                      "limitations:0"
+                    ]
+                  },
+                  {
+                    "text": "状态变量依赖单一命题上的标量置信度，缺少已部署系统中信念的多维复杂性。",
+                    "evidenceRefs": [
+                      "limitations:0"
+                    ]
+                  }
+                ],
+                "readingValue": {
+                  "whyWorthReading": {
+                    "text": "论文用一个可复现的确定性测量流程系统性地证明了经典共识理论在LLM群体中的失效，并量化了拓扑、模型漂移和消息措辞对最终共识的相对作用，对多智能体系统设计具有直接参考价值。",
+                    "evidenceRefs": [
+                      "method:0",
+                      "results:3",
+                      "results:4"
+                    ]
+                  },
+                  "recommendedFocus": {
+                    "text": "建议读者重点查看更新算子的测量设计（置信度的token期望读出与实现权重λ的定义）以及Table 2中八模型三假设失效的具体数据，还有拟合算子在12真实智能体群体上相对DeGroot平均的一步预测与终点预测对比。",
+                    "evidenceRefs": [
+                      "method:1",
+                      "results:0",
+                      "results:3"
+                    ]
+                  },
+                  "evidenceBoundary": {
+                    "text": "所有结论基于八个0.5B–9B开源指令微调模型、45个命题和最多10⁴智能体的拟合算子模拟；λ统计仅在观点差至少0.30的交互子集上计算；前沿闭源模型和真实部署的多维信念系统不在覆盖范围内。",
+                    "evidenceRefs": [
+                      "systemDesign:1",
+                      "experiments:0",
+                      "limitations:0"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "paperId": "2605.11735",
+              "paperDraft": {
+                "paperId": "2605.11735",
+                "researchProblem": {
+                  "text": "蜂窝网络流量预测与缺失数据填补传统上作为两个子领域分别发展，现有模型通常面向单一任务、将时间与空间建模解耦，并依赖级联设计导致误差与延迟累积；直接适配预训练 LLM 的方法则对空间结构引导不足，且在有限数据上易过拟合。",
+                  "evidenceRefs": [
+                    "problem:0",
+                    "problem:1"
+                  ]
+                },
+                "methodFramework": {
+                  "text": "输入经任务自适应缩放与时空嵌入融合，生成全局上下文与节点级初步估计。核心是以 GPT-2 为骨干的部分冻结时空注意力（PFSTA）结构：顶层注意力模块可训练并结合 LoRA 低秩更新，动态偏置以加法形式注入 pre-softmax 注意力 logits，引导自注意力关注图结构关系与瞬态相关性；最终输出由可学习门控标量 λ 将 LLM 表示与轻量分支的局部估计融合，并以 MSE 预测损失与掩码填补损失加权求和进行端到端训练。",
+                  "evidenceRefs": [
+                    "method:1",
+                    "method:2",
+                    "method:4",
+                    "method:5",
+                    "method:6"
+                  ]
+                },
+                "experimentsAndResults": {
+                  "text": "在米兰电信数据集（10 分钟粒度、100×100 网格，经聚类聚合为 200 节点）上，U-STS-LLM 在五类业务的长时预测中全面领先，MAE 与 RMSE 相对最优基线平均分别提升约 23.9% 与 23.7%；在 70%–80% 高缺失率下填补任务十项指标中八项最优，MAE 平均提升约 11.5%。零样本迁移至 Trentino 数据时预测平均提升超过 37%，而部分强基线（如 TimesNet）出现性能崩塌；消融实验显示时空嵌入、多任务目标与引导信号分支均贡献主要精度。评测限于该电信数据集及十次随机种子稳健性检验。",
+                  "evidenceRefs": [
+                    "experiments:0",
+                    "experiments:1",
+                    "experiments:2",
+                    "results:2",
+                    "results:3",
+                    "results:7",
+                    "results:8",
+                    "results:5"
+                  ]
+                },
+                "limitationsAndConstraints": [
+                  {
+                    "text": "作者声明训练时间、GPU 资源与公开蜂窝流量数据集稀缺限制了研究范围，尚未评估模型在更大节点聚合规模或更长时间范围上的可扩展性。",
+                    "evidenceRefs": [
+                      "limitations:0"
+                    ]
+                  },
+                  {
+                    "text": "模型也未在其他拓扑差异明显的时空流量数据集上测试零样本迁移行为，多模态城市场景与实时自适应部署留待后续工作。",
+                    "evidenceRefs": [
+                      "limitations:0"
+                    ]
+                  }
+                ],
+                "readingValue": {
+                  "whyWorthReading": {
+                    "text": "该文把任务解耦、级联误差与时空解耦三个结构性限制作为设计动机，并在统一框架中逐一给出对应机制，配合预测、填补、零样本迁移与消融的系统对比，适合关注多任务时空建模范式的读者。",
+                    "evidenceRefs": [
+                      "problem:1",
+                      "results:2",
+                      "results:8",
+                      "experiments:5"
+                    ]
+                  },
+                  "recommendedFocus": {
+                    "text": "建议重点核对式(8)的动态偏置构造（静态功能图投影与瞬态因子的逐元素合成）及其注入式(11)的实现细节，以及表 IV 消融中各模块去除后的误差变化幅度是否支撑作者对各组件必要性的论述。",
+                    "evidenceRefs": [
+                      "method:2",
+                      "method:4",
+                      "results:4",
+                      "results:5"
+                    ]
+                  },
+                  "evidenceBoundary": {
+                    "text": "全部主要结果来自米兰电信数据集的固定划分（8:1:1、L=288、S=144、70%–80% 掩码率），零_shot 评估仅在 Trentino 一地完成；输入条件缩放的泛化论述主要基于该设置下的实验，尚未覆盖其他拓扑差异明显的数据集。",
+                    "evidenceRefs": [
+                      "experiments:0",
+                      "experiments:1",
+                      "experiments:2",
+                      "limitations:0"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "paperId": "2610.34965",
+              "paperDraft": {
+                "paperId": "2610.34965",
+                "researchProblem": {
+                  "text": "大语言模型智能体在执行任务时会接触敏感数据与外部环境，越狱攻击与提示注入攻击可绕过安全防护，需要可扩展的自动红队方法进行系统评估。现有基于大语言模型的迭代红队方法通常把失败诊断与攻击提案当作单个优化模块，未区分由谁来诊断失败、由谁来据此提出新攻击。",
+                  "evidenceRefs": [
+                    "problem:0",
+                    "problem:1"
+                  ]
+                },
+                "methodFramework": {
+                  "text": "研究对象是基于大语言模型的迭代自动红队循环：每次迭代执行候选攻击，由判定器判断成败，失败时由批评者生成诊断，再由提案者产出下一候选。核心机制是角色分离：目标会话保留执行上下文以生成结构化诊断，仅将该诊断传递给独立的攻击者会话生成下一次提案，并在同一初始任务状态下重新评估。该循环同时适用于直接滥用与间接提示注入两种威胁模型，通过基准测试上的攻击成功率进行验证。",
+                  "evidenceRefs": [
+                    "method:1",
+                    "method:2",
+                    "systemDesign:0",
+                    "systemDesign:1"
+                  ]
+                },
+                "experimentsAndResults": {
+                  "text": "主要发现是目标自身是最好的批评者、却是不佳的提案者：在提案保持外部时，自我批评将整体攻击成功率（ASR，即满足基准可验证恶意目标条件的任务比例）从57.3%提升到63.2%，而批评保持自我时改用自我提案则使ASR降至46.2%。自我批评加外部提案在两种威胁模型和各框架上均为三种配置中最高，该排序也在GPT-5.5的选定子集迁移研究中保持。评估限于DTap-Bench覆盖的模型、框架、任务与攻击预算。",
+                  "evidenceRefs": [
+                    "results:0",
+                    "results:2",
+                    "results:4",
+                    "results:5",
+                    "experiments:0"
+                  ]
+                },
+                "limitationsAndConstraints": [
+                  {
+                    "text": "结论限于DTap-Bench及迁移研究所覆盖的模型、框架、任务与攻击预算，在其他安全策略或智能体架构下可能发生变化。",
+                    "evidenceRefs": [
+                      "limitations:0"
+                    ]
+                  },
+                  {
+                    "text": "推理消融仅涉及被评估系统暴露的推理信息而非不可访问的内部状态；自我提案下的非拒绝残余退化只是与消极怠工一致的行为证据，并非对模型意图的直接测量，且细粒度附录切片样本较小，需谨慎解读。",
+                    "evidenceRefs": [
+                      "limitations:1"
+                    ]
+                  }
+                ],
+                "readingValue": {
+                  "whyWorthReading": {
+                    "text": "该文以受控的角色配置比较回答了迭代红队设计中的基本问题——谁应诊断失败、谁应提出新攻击——并在同一底层模型上通过消融说明自我批评的优势来自执行上下文中的推理信息而非仅是同族模型。",
+                    "evidenceRefs": [
+                      "problem:1",
+                      "results:1"
+                    ]
+                  },
+                  "recommendedFocus": {
+                    "text": "建议关注三处证据：第3.2与3.4节的对照结果如何将批评与提案两个角色分开归因；第3.3节移除推理信息后各环境下攻击成功率下降的消融；以及自我提案下任务级拒绝率从13.9%升至47.8%、残余退化被解释为与消极怠工一致行为证据的分析。",
+                    "evidenceRefs": [
+                      "results:1",
+                      "results:2",
+                      "results:3"
+                    ]
+                  },
+                  "evidenceBoundary": {
+                    "text": "全部定量结论基于DTap-Bench的四个领域、两种威胁模型以及GPT-5.5选定子集的迁移研究；细粒度类别结果并不均匀，部分类别持平或退化，作者将角色分离定位为所比较配置中聚合最优而非对每个任务类别的保证。",
+                    "evidenceRefs": [
+                      "experiments:0",
+                      "experiments:2",
+                      "limitations:0"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "paperId": "2605.02697",
+              "paperDraft": {
+                "paperId": "2605.02697",
+                "researchProblem": {
+                  "text": "论文研究基于大语言模型的 agentic 人工智能在 Open Radio Access Network 监督控制中的自动化问题：动作级安全机制单独可能不足，因为证据获取消耗时间与共享资源，且网络变更可能在发布前使批准失效。执行器是意图下发前最后一个可问责边界，需要在发布时重新核验批准版本，并对被拒绝后重发的意图设置重试预算内的进展条件。",
+                  "evidenceRefs": [
+                    "problem:0",
+                    "problem:1",
+                    "problem:2"
+                  ]
+                },
+                "methodFramework": {
+                  "text": "研究对象是规划器—执行器环路中的候选控制意图：规划器发出意图，执行器基于风险分、剩余时间、字节预算等可观测交易状态决定提交、门控或拒绝。核心机制是分层契约：C0 可执行字段支持本地检查，C1 协同证据仅在选定门控路径上获取并由验证器按全体一致批准否则否决的规则裁决；INV-5 版本栅栏在发布前对资源租约与配置世代做原子比较，不匹配即拒绝；被拒意图的重评估须满足进展谓词，并在共享重试预算 K 内保证至多 K+1 次执行器评估后终止。验证路径覆盖离线模型与 OAI 射频仿真。",
+                  "evidenceRefs": [
+                    "systemDesign:0",
+                    "systemDesign:1",
+                    "method:2",
+                    "method:3",
+                    "method:4",
+                    "method:5"
+                  ]
+                },
+                "experimentsAndResults": {
+                  "text": "主要发现来自 OAI 射频仿真的配对实验：开启版本栅栏后所有越窗写入机会均被拒绝、无主事件窗口，而关闭时多数窗口出现主事件；版本不匹配拒绝后立即重发将按时接收投递率从 77.3% 提升到 89.9%，全部 343 次重发均提交成功。与六个参考执行器在同一风险上限下的离线比较中，PRGA-Fixed 在 UC1 主指标上高于多数参考设计，但 Shielded-Executor 在该对操作点上服务与成本指标更优。需注意该对比运行不施加证据配额、不启用版本栅栏，验证器为仿真注入。",
+                  "evidenceRefs": [
+                    "results:1",
+                    "results:3",
+                    "results:4",
+                    "results:5",
+                    "experiments:0"
+                  ]
+                },
+                "limitationsAndConstraints": [
+                  {
+                    "text": "评估边界受限：RFsim 评估使用脚本化的请求源或脚本控制器与测试床 REST 适配器，其余实验结果来自离线模型；未在真实运营商轨迹上验证，作者将操作员轨迹评估列为未来工作。",
+                    "evidenceRefs": [
+                      "limitations:0",
+                      "limitations:1"
+                    ]
+                  },
+                  {
+                    "text": "在线风险估计可能校准偏差：在留出的操作点验证角色数据上，预指定的逐箱检查发现各阶段同一动作类同一箱的经验不安全率 0.16 高于包络值 0.1316（单侧二项 p=0.238）；此外取证许可证书是估计性准则，既不排除截止时间违约也不约束违约率。",
+                    "evidenceRefs": [
+                      "limitations:2",
+                      "method:7"
+                    ]
+                  }
+                ],
+                "readingValue": {
+                  "whyWorthReading": {
+                    "text": "论文针对 agentic 网络控制中取证开销与授权时效之间的协调问题给出了完整的执行器侧契约设计，并配以仿真、参考执行器比较与 OAI 射频仿真上对版本栅栏和拒绝后恢复的成对实验，问题定义与证据链较为完整。",
+                    "evidenceRefs": [
+                      "problem:1",
+                      "experiments:4",
+                      "results:6"
+                    ]
+                  },
+                  "recommendedFocus": {
+                    "text": "建议核对方法部分的契约不变式与有界解析性质（INV-5 与重试预算性质），以及实验部分 Table VII 的操作点选择流程（在 300 个选择种子上调参、在 300 个新种子上一次性评估）与 RFsim 两项配对实验的统计区间。",
+                    "evidenceRefs": [
+                      "method:3",
+                      "method:5",
+                      "results:3",
+                      "results:5"
+                    ]
+                  },
+                  "evidenceBoundary": {
+                    "text": "证据边界：Table VII 模型比较不施加证据配额且不启用版本栅栏，六类参考执行器由论文团队按引用设计实现并均不使用 PRGA 的阈值；RFsim 实验使用脚本化源与适配器级原子动作，验证器行为为仿真注入的否决概率模型，尚未覆盖真实网络轨迹或并发 LLM 规划器。",
+                    "evidenceRefs": [
+                      "experiments:0",
+                      "results:3",
+                      "limitations:0",
+                      "limitations:1"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "paperId": "2610.34357",
+              "paperDraft": {
+                "paperId": "2610.34357",
+                "researchProblem": {
+                  "text": "下一代O-RAN架构中，近实时RIC由LLM智能体承担，它们解读E2测量报告并以自然语言协商资源分配；由于智能体是黑箱，运维方无法审计其推理，控制面传递的不再是可靠比特而是被解释的含义，完美送达的结论仍可能是从被误解指标推断出的幻觉，因此保护目标须从传输完整性转为信任。现有逐链路评分聚合仅在证据独立时精确，而循环传播的结论引入依赖；谱理论虽给出一致性收敛速度，却未涉及信任膨胀下的收敛时间偏差。",
+                  "evidenceRefs": [
+                    "problem:0",
+                    "problem:2",
+                    "problem:1"
+                  ]
+                },
+                "methodFramework": {
+                  "text": "研究对象是订阅不同E2计数器掩码的LLM智能体社会，建模为trust sheaf：每个智能体持有顶点stalk（信念空间），每条链路的边stalk由双方共享维度构成，限制映射过滤掉邻居不跟踪的维度，链路共识即过滤后信念一致。逐链路审计用认知信噪比（消息与期望的KL散度之比）计分，定理1证明联合发散恰等于局部发散加消息的total correlation；再由Laplacian按维度分解，得到拓扑决定的一致性时间及报告时间与真实时间之比的下界。验证在跨拓扑与规模的模拟层和用O-RAN测量报告提示的LLM智能体社会上进行，无需拟合参数。",
+                  "evidenceRefs": [
+                    "systemDesign:3",
+                    "systemDesign:2",
+                    "method:0",
+                    "method:2",
+                    "method:4"
+                  ]
+                },
+                "experimentsAndResults": {
+                  "text": "主要发现是密度越高的拓扑，链路审计遗漏的联合发散占比越大：n=5时隔离、路径与全连接社会的隐藏发散分别达10%、13%、23%（β约1.12–1.30），报告与联合认知信噪比的差距从0.48 dB扩大到1.14 dB，即信任最高的地方审计盲区最大。规模扫描（n=9–196）显示路径拓扑以Θ(n²)增长并在13个智能体时超出1秒近实时预算，而扩张图保持100–400 ms；120个随机层上的试验均落在定理2保证的对角线上，界是紧的。需注意实验用五个本地Mistral 7B智能体、共享一个MOB计数器，且期望由同一模型引出，结果属乐观端。",
+                  "evidenceRefs": [
+                    "results:0",
+                    "results:1",
+                    "results:2",
+                    "limitations:0"
+                  ]
+                },
+                "limitationsAndConstraints": [
+                  {
+                    "text": "期望分布q_v由与生成消息相同的Mistral 7B模型在仅有自身观测的条件下引出，生成者与审计者共享先验，从而低估噪声N_v；所有报告数字都是运维方用独立参考审计时测量的乐观端，真实偏差可能更大。",
+                    "evidenceRefs": [
+                      "limitations:0"
+                    ]
+                  },
+                  {
+                    "text": "LLM实验仅覆盖五个智能体与三种拓扑（隔离、路径、全连接），并使用单次采样（温度0.6），隐藏发散占比随规模的扩展结论主要来自模拟层扫描而非更大规模的LLM社会。",
+                    "evidenceRefs": [
+                      "limitations:0",
+                      "experiments:2"
+                    ]
+                  }
+                ],
+                "readingValue": {
+                  "whyWorthReading": {
+                    "text": "该论文将逐链路信任审计的系统性乐观偏差表述为精确等式（联合发散减局部发散等于total correlation），并把拓扑、信任膨胀与收敛时间三者的关系写成可操作的安全预算规则，理论结果经模拟与LLM智能体社会双重检验且无拟合参数。",
+                    "evidenceRefs": [
+                      "method:4",
+                      "results:0",
+                      "results:2"
+                    ]
+                  },
+                  "recommendedFocus": {
+                    "text": "建议核查定理1的证明中局部可见发散与联合发散的构造，以及V-B节中各拓扑下隐藏发散占比与认知信噪比惩罚的测量方式，确认该差距不依赖方差引取的具体设定。",
+                    "evidenceRefs": [
+                      "method:0",
+                      "results:0",
+                      "systemDesign:1"
+                    ]
+                  },
+                  "evidenceBoundary": {
+                    "text": "结论的证据范围限于五智能体Mistral 7B实验（共享先验审计、单次采样）与规模至196的模拟层扫描；对更大LLM社会、独立参考审计或真实O-RAN部署的外推未被验证。",
+                    "evidenceRefs": [
+                      "limitations:0",
+                      "results:1"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "paperId": "2610.36264",
+              "paperDraft": {
+                "paperId": "2610.36264",
+                "researchProblem": {
+                  "text": "现有智能体通信协议关注消息送达（推送），但每条被读取的消息都消耗token并占用有限上下文，新消息会挤掉已有内容。论文研究被较少探索的拉取问题：智能体应如何决定读取并处理哪些消息、忽略哪些消息。",
+                  "evidenceRefs": [
+                    "problem:0",
+                    "problem:1",
+                    "problem:2"
+                  ]
+                },
+                "methodFramework": {
+                  "text": "研究对象是使用LLM进行每项决策的多智能体协调。收件箱形式化为四元组：读取规则每步最多选b条消息进入模型判断，记忆规则在C个token上限内决定保留内容，两者分离决策；发送方可附带押金获得读取优先权，读并答复后退还，否则没收；回复词汇表限制可披露的信息。通过会议排期和组队两类有可度量结果的任务进行模拟验证。",
+                  "evidenceRefs": [
+                    "method:0",
+                    "method:1",
+                    "method:2",
+                    "experiments:0"
+                  ]
+                },
+                "experimentsAndResults": {
+                  "text": "主要发现是推送机制随并发协调增多而失效：同时主持20个谈判且记忆受限时，97%的提案重复了已被拒绝的时间，因为最旧的回复被丢弃；而模型自选保留内容时重复率降至58%。在1000至16000个智能体的重负载社会中，付费优先读取通过目录或匹配器约找到60%的相关智能体，而按到达顺序读取在构造的压力条件下读不到任何相关请求。规则比较显示，16次读取下付费优先读取以模型选择约四分之一的token达到与最佳情形相当的准确率。",
+                  "evidenceRefs": [
+                    "results:0",
+                    "results:1",
+                    "results:3",
+                    "results:4"
+                  ]
+                },
+                "limitationsAndConstraints": [
+                  {
+                    "text": "实验仅使用两个模拟协调任务和单一提供商的模型；为使大规模模拟可行，相同的智能体输入共享模型判断，因此结果研究的是大种群下的收件箱行为，而非每个智能体的独立模型决策；实验1对模型指令也较敏感。",
+                    "evidenceRefs": [
+                      "limitations:0"
+                    ]
+                  },
+                  {
+                    "text": "规则是固定的，流量包含刻意选择的困难条件（重负载垃圾流量用于压垮到达顺序读取）；未研究随时间自适应调整规则的智能体，也未研究针对模型选择的消息操纵，且仅评估了回复词汇表的一小部分。",
+                    "evidenceRefs": [
+                      "limitations:0",
+                      "systemDesign:1"
+                    ]
+                  },
+                  {
+                    "text": "当发送方预算受限时，即使模型选择也会以相近比例读取无法负担的要约，只在回复阶段才应用预算约束，说明读取规则对私人约束不敏感。",
+                    "evidenceRefs": [
+                      "results:3"
+                    ]
+                  }
+                ],
+                "readingValue": {
+                  "whyWorthReading": {
+                    "text": "论文把多智能体扩展的瓶颈从消息送达重新定位为接收侧的读取决策，并以每项决策均为LLM判断的大规模模拟给出了可量化的失败模式（推送下的97%重复提案）与多种收件箱规则的对比数据。",
+                    "evidenceRefs": [
+                      "problem:0",
+                      "results:0",
+                      "experiments:1"
+                    ]
+                  },
+                  "recommendedFocus": {
+                    "text": "建议读者重点查看Inbox model部分对四项决策的形式化（读取、记忆、押金、回复词汇）以及表1中各规则的对比定义，再看实验2.4中请求经多跳转发时部分采用付费优先读取造成的损失随跳数增加的量化结果。",
+                    "evidenceRefs": [
+                      "method:0",
+                      "method:2",
+                      "results:2",
+                      "experiments:5"
+                    ]
+                  },
+                  "evidenceBoundary": {
+                    "text": "结论限定于两个模拟任务、单一提供商模型、共享判断以降低成本的大种群设置，且重负载流量是为压垮到达顺序读取而刻意构造的；论文声称的是接收侧决策在这些受试条件下的重要性，而非最佳实现方式。",
+                    "evidenceRefs": [
+                      "limitations:0",
+                      "results:1"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "paperId": "2610.38620",
+              "paperDraft": {
+                "paperId": "2610.38620",
+                "researchProblem": {
+                  "text": "语言模型智能体越来越多地通过工具执行修改记录、预订等有后果的操作，而许多智能体循环在模型提出工具调用后立即执行，缺少在执行前针对领域策略的独立校验；错误的写入或过早转接往往难以撤销。现有 ReAct 与反思类方法不直接针对具体动作做执行前策略核验，而生成式 LLM 评审的解释仍需解读且用前沿模型判断成本高。",
+                  "evidenceRefs": [
+                    "problem:0",
+                    "problem:1"
+                  ]
+                },
+                "methodFramework": {
+                  "text": "研究对象是策略约束下的 ReAct 智能体动作提案。JevAct 在提案与执行之间插入选择性检查循环：写入调用触发写门（结合代码核验工具记录中的事实与 Kev-27B 对策略问题的概率判断），转接触发检查未完成的排查步骤；被标记的提案被丢弃并附临时反馈让智能体修订，写门预算 R=2、转接检查 R=1，预算耗尽后下一次提案不再检查。在 τ2-bench 与 BFCL 上与同模型 ReAct 基线对比验证。",
+                  "evidenceRefs": [
+                    "method:1",
+                    "method:2",
+                    "method:4",
+                    "systemDesign:0",
+                    "systemDesign:2"
+                  ]
+                },
+                "experimentsAndResults": {
+                  "text": "主要发现是：在 τ2-bench Telecom 任务上，全部八个智能体的 pass@3（三次中至少一次成功）与 pass^3（三次全部成功）均提升，平均分别提高 16.0 和 16.9 个百分点；BFCL 上九个智能体 pass^3 全部提升但 pass@3 有升有降；Airline 提升较小且随智能体而异。结果评估的是完整框架而非单独的判断模型，Airline 仅 50 个任务，小差异需谨慎解读。",
+                  "evidenceRefs": [
+                    "results:0",
+                    "results:1",
+                    "experiments:0"
+                  ]
+                },
+                "limitationsAndConstraints": [
+                  {
+                    "text": "结论存在边界：换用 gpt-oss-120b 作为用户模拟器时 Telecom 的提升不再出现（pass^3 变化 −1.8 个百分点，95% CI −7.9 至 +4.4）；在 260 个带标注的开发写入调用中，101 个错误调用里有 42 个未违反任何编译出的问题，因为问题编码的是策略而非用户请求。",
+                    "evidenceRefs": [
+                      "limitations:0"
+                    ]
+                  },
+                  {
+                    "text": "Airline 与 BFCL 上提升混合且 Airline 只有 50 个任务，单个任务即改变 2 个百分点，小差异应谨慎解读；部分智能体写门干预极少（如 Opus 4.6 每次运行仅退回 0.08 个草案）；对 gpt-oss-120b 作为智能体的情况，同等率随机标记或无差别复检与完整写门带来相近的 pass^3 提升，判断结论是否超出修订机会本身取决于智能体。",
+                    "evidenceRefs": [
+                      "results:1",
+                      "limitations:3",
+                      "limitations:1"
+                    ]
+                  }
+                ],
+                "readingValue": {
+                  "whyWorthReading": {
+                    "text": "论文系统回答了一个此前缺少直接检验的问题：决策模型能否作为概率阈值化的运行时校验器与可执行工具状态检查配合工作，并在十一个智能体、三个基准上与同模型 ReAct 对照，还报告了判断成本（Kev 每任务约 0.0003 至 0.0017 美元，低于生成式 LLM 评审）与判断模型规模的消融。",
+                    "evidenceRefs": [
+                      "problem:2",
+                      "experiments:1",
+                      "results:5",
+                      "experiments:2"
+                    ]
+                  },
+                  "recommendedFocus": {
+                    "text": "建议重点看第 3 节的检查设计（写门与转接检查的触发、代码与判断分工、修订预算）以及第 5 节的写门组件消融：完整门 72.0%、仅代码检查 68.0%、仅 Kev 问题 57.1%、无差别标记 placebo 50.0%，这些数字区分了校验内容与单纯修订机会的贡献。",
+                    "evidenceRefs": [
+                      "method:4",
+                      "results:3",
+                      "results:4"
+                    ]
+                  },
+                  "evidenceBoundary": {
+                    "text": "证据边界：对比评估的是完整框架而非独立判断模型；主结果基于每任务三次运行，Airline 组件消融为单次试验，配置间差异应谨慎解读；Telecom 提升在更换用户模拟器后未复现，且基准仅为 τ2-bench 两个域与 BFCL 多轮任务，不构成跨域一致增益的证据。",
+                    "evidenceRefs": [
+                      "results:3",
+                      "problem:2",
+                      "limitations:0"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "evidence-artifacts.json": {
+          "succeeded": [
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2605.02697"
+              },
+              "evidenceCard": {
+                "paperId": "2605.02697",
+                "problem": {
+                  "sources": [
+                    {
+                      "sourceId": "2605.02697:S2:U000",
+                      "section": "Abstract",
+                      "excerpt": "Abstract Agentic artificial intelligence built on large language models shows promise for automating Open Radio Access Network supervisory control. However, action-level safeguards alone may be insufficient: evidence acquisition consumes time and shared resources, and network changes can invalidate approvals before release. We propose Progressive Risk-Gated Actuation (PRGA), an executor-side model"
+                    },
+                    {
+                      "sourceId": "2605.02697:S3:U001",
+                      "section": "I Introduction",
+                      "excerpt": "Reliable network automation therefore requires an executor that can assess whether each proposed operation has sufficient evidence and remains admissible at release. Consider a planner that observes a low-load snapshot and proposes putting a cell into sleep mode. Whether the sleep is safe depends on conditions that the intent does not report, such as the capacity of neighboring cells; the executor"
+                    },
+                    {
+                      "sourceId": "2605.02697:S3:U002",
+                      "section": "I Introduction",
+                      "excerpt": "A refused intent may also return, so reevaluation needs a progress condition and a bound on evaluations per transaction. Prior work provides mechanisms for runtime assurance [ 8 , 9 ] , shielding [ 10 , 11 ] , pre-actuation contract audit [ 12 ] , and runtime enforcement [ 13 ] . These mechanisms provide safeguards at particular stages of execution, but a supervisory executor must also coordinate "
+                    }
+                  ]
+                },
+                "systemDesign": {
+                  "sources": [
+                    {
+                      "sourceId": "2605.02697:S12:U000",
+                      "section": "III-B Agentic Planner–Executor Actuation Loop",
+                      "excerpt": "III-B Agentic Planner–Executor Actuation Loop The loop comprises four logical roles: a planner agent emitting candidate control intents, an executor that validates each intent and authorizes its release, verifier agents assessing cross-domain constraints when coordination evidence is required, and an audit store recording post-hoc provenance off the online decision path. In an O-RAN deployment the"
+                    },
+                    {
+                      "sourceId": "2605.02697:S13:U000",
+                      "section": "III-C Executor-Observable Transaction State",
+                      "excerpt": "III-C Executor-Observable Transaction State For a candidate intent at epoch t t , the retrieval policy operates over a compact executor-observable transaction state 𝒔 t = ( r t , d t , b t , c t , σ t , ρ t ) \\bm{s}_{t}=(r_{t},d_{t},b_{t},c_{t},\\sigma_{t},\\rho_{t}) : r t ∈ [ 0 , 1 ] r_{t}\\in[0,1] the planner-provided risk score, d t > 0 d_{t}>0 the remaining time budget before expiry, b t ≥ 0 b_{"
+                    }
+                  ]
+                },
+                "method": {
+                  "sources": [
+                    null,
+                    null,
+                    {
+                      "sourceId": "2605.02697:S35:U000",
+                      "section": "IV-E 𝖢𝟣 \\mathsf{C1} Evidence and the Verifier Model",
+                      "excerpt": "IV-E 𝖢𝟣 \\mathsf{C1} Evidence and the Verifier Model The 𝖢𝟣 \\mathsf{C1} layer carries evidence consumed by verifiers and the scheduling logic, not by the executor for direct actuation: constraint_summary , conflict_candidates , missing_information , and verifier_votes . The payload is a small addition on top of 𝖢𝟢 \\mathsf{C0} . In Algorithms 1 – 2 , an admitted 𝖢𝟣 \\mathsf{C1} fetch follows "
+                    },
+                    {
+                      "sourceId": "2605.02697:S36:U000",
+                      "section": "IV-F INV-5: Version-Bound Authorization Fence",
+                      "excerpt": "IV-F INV-5: Version-Bound Authorization Fence A provisional approval is issued against a particular view of the managed resources, which can be superseded between approval and dispatch. INV-5 closes that window. INV-5. A provisional approval remains valid only if an executor–adapter compare-and-set on the relevant resource lease and the expected policy/configuration generation succeeds immediately"
+                    },
+                    {
+                      "sourceId": "2605.02697:S42:U000",
+                      "section": "V-C Bounded Resolution After Rejection",
+                      "excerpt": "V-C Bounded Resolution After Rejection Checks on each executor decision do not by themselves guarantee the liveness of the planner–executor loop. The property below relies on the shared retry budget, deduplication, enforced evaluation timeouts and terminal escalation. Backoff, resource cooldown and the wall-clock budget can delay resolution or end it early, but cannot increase the number of execut"
+                    },
+                    {
+                      "sourceId": "2605.02697:S42:U001",
+                      "section": "V-C Bounded Resolution After Rejection",
+                      "excerpt": "A non-progressing resubmission consumes no executor evaluation, and a second consecutive one trips the circuit breaker, which escalates to Human-Gate . Bounded-resolution property. Under the retry budget K K , deduplication, the per-evaluation enforced timeout and terminal escalation, every parent transaction receives at most K + 1 K+1 executor evaluations, and one whose planner answers each retry"
+                    },
+                    null,
+                    {
+                      "sourceId": "2605.02697:S14:U005",
+                      "section": "III-D Constrained Decision Problem",
+                      "excerpt": "an evidence-mandatory reason or unknown QoS removes commit@ 𝖢𝟢 \\mathsf{C0} , so an allocation rule that withholds the fetch leaves only Reject or Human-Gate . The residual Mid-Risk gate also masks ordinary commit@ 𝖢𝟢 \\mathsf{C0} but is not evidence-mandatory: its guarded degraded refinement is in Algorithm 2 . Problem P1. A budget period of T T epochs holds T ​ B budget TB_{\\mathrm{budget}} by"
+                    }
+                  ]
+                },
+                "results": {
+                  "sources": [
+                    null,
+                    {
+                      "sourceId": "2605.02697:S58:U002",
+                      "section": "TABLE VII: Model comparison of PRGA-Fixed with independent reference executors under one risk cap.",
+                      "excerpt": "In UC1 PRGA-Fixed is higher than Simplex-RTA, CAIF-style and Conflict-Only by 2.01 , 0.69 and 1.51 score points at a higher observed risk, with the most SLA-violation minutes of the five. Shielded-Executor is better than PRGA-Fixed at this pair of points on the modeled service and cost metrics at a close observed risk: 0.71 more score points (higher on each of the 300 seeds), 207 fewer online byte"
+                    },
+                    null,
+                    {
+                      "sourceId": "2605.02697:S55:U000",
+                      "section": "TABLE V: Release protection and recovery in two paired RFsim experiments.",
+                      "excerpt": "TABLE V: Release protection and recovery in two paired RFsim experiments. (a) Guard, 72 pairs OFF ON OFF − - ON E / U E/U windows 66 / 1 66/1 0 / 0/0 Non-targeted completion (pp) + 8.05 +8.05 [ 5.74 , 10.37 ] [5.74,10.37] (b) Resend, 45 blocks Wait Resend Resend − - Wait per block On time (of 405 ) 313 ( 77.3% ) 364 ( 89.9% ) + 1.133 +1.133 [ 0.678 , 1.589 ] [0.678,1.589] gNB commands 55.3 58.4 + "
+                    },
+                    {
+                      "sourceId": "2605.02697:S55:U001",
+                      "section": "TABLE V: Release protection and recovery in two paired RFsim experiments.",
+                      "excerpt": "With it, no window had a primary event, and all 259 observed opportunities, attempts to send while another source’s exclusive lease overlapped the write set, were refused. The guard lowers the completion of non-targeted requests, those not generated as conflicts (part (a)); the requests that succeed without the guard include lease-invalid releases, and the guard’s reservation check, which does not"
+                    },
+                    {
+                      "sourceId": "2605.02697:S55:U002",
+                      "section": "TABLE V: Release protection and recovery in two paired RFsim experiments.",
+                      "excerpt": "Both arms used the same scripted controller for the PRB mask of a cell serving one user equipment (UE): at each arrival and every 1 s it chose, from dead-reckoned progress ( 𝖢𝟢 \\mathsf{C0} ), the smallest of three PRB levels its estimate said met the deadlines, and wrote only changed masks through the fence; a tenant’s unfenced PRB borrowing advanced the mask generation, so the fence refused sta"
+                    },
+                    {
+                      "sourceId": "2605.02697:S3:U004",
+                      "section": "I Introduction",
+                      "excerpt": "In the modeled workloads, averaged over start phases, this policy improves timely valid release rates over arrival-order fetching and an offline-selected global threshold under the same quotas and release checks. 3) Evaluation of operational effects and costs. To assess PRGA’s operational value, we combine comparisons with reference executors implemented from independent designs, OpenAirInterface "
+                    }
+                  ]
+                },
+                "experiments": {
+                  "sources": [
+                    {
+                      "sourceId": "2605.02697:S48:U000",
+                      "section": "VI-C Baseline Implementations and Fidelity",
+                      "excerpt": "VI-C Baseline Implementations and Fidelity The harness is a CPU-only Python implementation: a scenario engine generates diurnal load patterns and decision epochs in the context of 3GPP TR 38.864 [ 30 ] and TS 28.541 [ 31 ] , executors return Commit / Gate / Reject on 𝖢𝟢 \\mathsf{C0} payloads, two to four simulated verifiers per request vote per ( 7 ), and injectors add conflicting intents on requ"
+                    },
+                    null,
+                    null,
+                    null,
+                    {
+                      "sourceId": "2605.02697:S50:U000",
+                      "section": "VI-E Emulation Path and Downstream Actuation",
+                      "excerpt": "VI-E Emulation Path and Downstream Actuation Release protection and recovery after refusal are evaluated on an AgentRAN-integrated OAI RFsim stack. It is a software-radio emulation of the RAN driven by scripted request sources through a gateway executor separate from the offline engine or, in the resend study of Section VII-B , by a scripted controller. Downstream actuation goes through a testbed "
+                    }
+                  ]
+                },
+                "limitations": {
+                  "sources": [
+                    {
+                      "sourceId": "2605.02697:S60:U000",
+                      "section": "VIII Discussion and Limitations",
+                      "excerpt": "VIII Discussion and Limitations Acquiring evidence commits resources that later requests may need. Under a shared quota, the value of a fetch therefore depends on both the current intent and the requests that follow. The quota experiments show that allocating evidence using the estimated load phase can increase average timely valid releases while all policies retain the same admission and release "
+                    },
+                    {
+                      "sourceId": "2605.02697:S60:U001",
+                      "section": "VIII Discussion and Limitations",
+                      "excerpt": "Future work includes evaluation on operator traces, online phase inference for changed load shapes, and concurrent LLM planners that repair refused intents from typed receipts."
+                    },
+                    {
+                      "sourceId": "2605.02697:S47:U001",
+                      "section": "VI-B Two-Model Calibration and Pre-Specified Selection Rule",
+                      "excerpt": "On the held-out operating-point-validation role, the pre-specified per-bin check found the empirical unsafe rate above the envelope value in one bin per stage, the same action class and bin at both stages: 0.16 against 0.1316 on 100 observations, one-sided binomial p = 0.238 p=0.238 ."
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.39608"
+              },
+              "evidenceCard": {
+                "paperId": "2610.39608"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.36264"
+              },
+              "evidenceCard": {
+                "paperId": "2610.36264",
+                "problem": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.36264:S2:U000",
+                      "section": "Abstract.",
+                      "excerpt": "Abstract. Language-model agents increasingly coordinate in large groups, and current agent protocols focus on delivering messages. For these agents, however, the scarce resource is not delivery but reading: every message costs tokens, and the context is finite. Current infrastructure works by push: the sender decides when a message enters the recipient’s context, so the recipient reads in arrival "
+                    },
+                    {
+                      "sourceId": "2610.36264:S3:U000",
+                      "section": "1. Introduction",
+                      "excerpt": "1. Introduction The frontier of large language model-based AI agent capabilities is achieved today, not with one agent, but with groups (or societies) of agents communicating and coordinating with each other ( OpenAI, 2026b ; OpenAI, 2026a ) . This raises the question of effective, efficient and scalable communication: how should societies of agents share information, knowledge and context with ea"
+                    },
+                    {
+                      "sourceId": "2610.36264:S3:U001",
+                      "section": "1. Introduction",
+                      "excerpt": "This, of course, is not a new problem framing. Human societies show evidence of constrained social contexts: humans can only effectively pay attention to a small, finite number of peers in the society ( Dunbar, 1993 ) . Similarly, for a language-model agent, delivery (or sending a message) is cheap. The scarce resource is what the agent reads ( Simon, 1971 ) . Each read message costs tokens, and o"
+                    }
+                  ]
+                },
+                "method": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.36264:S7:U000",
+                      "section": "Inbox model.",
+                      "excerpt": "Inbox model. An inbox holds incoming messages outside the model context (Figure 1 ). Messages first pass validation and fixed rules about senders and categories, without calling the model. The remaining messages wait until the agent selects which ones to read. At step t t , agent i i has a queue Q i t Q_{i}^{t} of waiting messages and a context K i t K_{i}^{t} containing retained information. The "
+                    },
+                    {
+                      "sourceId": "2610.36264:S7:U001",
+                      "section": "Inbox model.",
+                      "excerpt": "The sender stake d i ≥ 0 d_{i}\\geq 0 is a refundable deposit set by the recipient for reading priority. A sender can attach the deposit to move its message ahead of others. The stake affects reading order, but does not guarantee acceptance or a useful reply. The reply vocabulary V i V_{i} limits what the agent may disclose. Replies range from a simple yes or no to conditions, exact limits, or priv"
+                    },
+                    {
+                      "sourceId": "2610.36264:S7:U002",
+                      "section": "Inbox model.",
+                      "excerpt": "We also test what happens when unwanted messages carry deposits. The rules are representative rather than exhaustive, and we do not claim that any rule is optimal. Under push , messages are read in arrival order, the oldest messages are forgotten when context fills, and no stake is required. Under pull (the regime this work studies and proposesfig:architecture), messages wait outside the context, "
+                    }
+                  ]
+                },
+                "experiments": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.36264:S10:U000",
+                      "section": "4. Experiments",
+                      "excerpt": "4. Experiments We study three questions. First, why does push become costly or unreliable as agents participate in more interactions? Second, do these limitations affect coordination across different agent roles, team sizes, society sizes, and networks? Third, which inbox rules work under different reading limits and traffic? Additional experiments test the effects of discovery, adoption, competin"
+                    },
+                    {
+                      "sourceId": "2610.36264:S10:U001",
+                      "section": "4. Experiments",
+                      "excerpt": "An LLM makes decisions using only the information available to its agent, without access to other private information or the correct answer. Identical inputs may share a model output to reduce simulation cost. We use gpt-5.6-terra unless stated otherwise, with additional tests using gpt-5.4-mini and gpt-5.6-sol. Where possible, rules face the same decisions under equal reading and memory limits. C"
+                    }
+                  ]
+                },
+                "results": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.36264:S15:U003",
+                      "section": "Supporting experiments",
+                      "excerpt": "At 20 concurrent meetings, keeping everything requires 10.5 times the tokens of perfect retrieval (Figure 2 b). With limited memory, the problem is different. At 20 meetings, forgetting the oldest messages causes 97% of proposals to repeat previously rejected times. Figure 3 illustrates why. Removing messages by age can leave part of a conversation in memory while discarding earlier rejections. Wh"
+                    },
+                    {
+                      "sourceId": "2610.36264:S15:U007",
+                      "section": "Supporting experiments",
+                      "excerpt": "Even with all earlier replies available, the model offers committed times in 60% to 69% of cases (Figure 4 b). The model therefore makes errors even when no information is missing. Forgetting messages makes the problem worse. Keeping whole conversations, which helped the organizer, performs poorly because commitments are spread across conversations. A promise list reduces conflicting replies to 28"
+                    },
+                    null,
+                    {
+                      "sourceId": "2610.36264:S15:U012",
+                      "section": "Supporting experiments",
+                      "excerpt": "with 16, paid mail first matches the best case at a quarter of the assistant’s tokens. Gaps under 0.05 are noise. Two line charts against messages read out of 32 (4, 8 and 16) for newest first, paid mail first, closest match and the assistant chooses. (a) Share of decisions in which the target message was read: at four reads only the assistant choosing exceeds one half. At sixteen reads paid mail "
+                    },
+                    {
+                      "sourceId": "2610.36264:S19:U001",
+                      "section": "6. Conclusion",
+                      "excerpt": "Yes/no reply: how often the target was read, how often the answer was right (an unread target counts as “no”), and tokens per decision (for the assistant, including the call to choose). Priced reply: how often wanted and too-expensive targets were read, how often the answer was right, and, for wanted targets read, how often the stated limit was right. yes/no reply priced reply, “yes, up to $X” rea"
+                    }
+                  ]
+                },
+                "limitations": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.36264:S18:U000",
+                      "section": "5.4. Limitations and Open Questions",
+                      "excerpt": "5.4. Limitations and Open Questions Our experiments use two simulated coordination tasks and models from one provider. Identical agent inputs share model judgments to make large simulations feasible. The results therefore study inbox behavior at large population sizes, rather than independent model decisions by every agent. Experiment 1 was also sensitive to model instructions. The rules are fixed"
+                    }
+                  ]
+                },
+                "systemDesign": {
+                  "sources": [
+                    null,
+                    {
+                      "sourceId": "2610.36264:S7:U002",
+                      "section": "Inbox model.",
+                      "excerpt": "We also test what happens when unwanted messages carry deposits. The rules are representative rather than exhaustive, and we do not claim that any rule is optimal. Under push , messages are read in arrival order, the oldest messages are forgotten when context fills, and no stake is required. Under pull (the regime this work studies and proposesfig:architecture), messages wait outside the context, "
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.33012"
+              },
+              "evidenceCard": {
+                "paperId": "2610.33012"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.38620"
+              },
+              "evidenceCard": {
+                "paperId": "2610.38620",
+                "problem": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.38620:S2:U000",
+                      "section": "Abstract",
+                      "excerpt": "Abstract LLM agents increasingly perform consequential actions through external tools, yet their proposed actions are often executed without independent verification of policy compliance or task completion. We introduce JevAct , a runtime verification framework that intercepts selected agent actions before execution and enables feedback-driven correction. JevAct compiles domain policies into execu"
+                    },
+                    {
+                      "sourceId": "2610.38620:S4:U000",
+                      "section": "1 Introduction",
+                      "excerpt": "1 Introduction Language-model agents increasingly use tools to change records, make bookings, and guide users through multi-step procedures. A mistaken answer can sometimes be corrected in a later turn; an unauthorized write or a premature hand-off may be harder to undo. Yet many agent loops execute a proposed tool call as soon as the model produces it. This leaves a gap between generating an acti"
+                    },
+                    {
+                      "sourceId": "2610.38620:S4:U002",
+                      "section": "1 Introduction",
+                      "excerpt": "Our central question in this is work is whether a decision model can serve as a probability-thresholded verifier alongside executable tool-state checks. We compare JevAct with a ReAct harness using the same agent LLM in both arms, across Airline and Telecom tasks in τ 2 \\tau^{2} -bench and multi-turn function-calling tasks in BFCL ( Barres et al., 2025 ; Patil et al., 2025 ) . On Telecom, all eigh"
+                    }
+                  ]
+                },
+                "method": {
+                  "sources": [
+                    null,
+                    {
+                      "sourceId": "2610.38620:S7:U000",
+                      "section": "3 Method",
+                      "excerpt": "3 Method In this work we introduce JevAct, which augments the harness of a ReAct agent ( Yao et al., 2022 ) by inserting a selective checking stage between message proposal and execution. The checks can defer execution and request a revised proposal from the LLM with temporary feedback, subject to a fixed revision budget. The agent’s LLM, base prompt, and tools remain unchanged."
+                    },
+                    {
+                      "sourceId": "2610.38620:S8:U000",
+                      "section": "3.1 Overview",
+                      "excerpt": "3.1 Overview Setting. At each step t t , an LLM reads the conversation history and proposes a message, which may contain user-facing text, tool calls, or both. The harness normally executes the proposal and adds it and any tool results to the history. In policy-governed tasks, JevAct checks selected proposals before execution because some mistakes are hard to undo. A write call changes the environ"
+                    },
+                    null,
+                    {
+                      "sourceId": "2610.38620:S8:U002",
+                      "section": "3.1 Overview",
+                      "excerpt": "A flagged proposal is discarded, and the LLM proposes again with temporary feedback. 3.2 Decision loop At step t t , the agent goes through four stages: 1. Propose. The LLM proposes a message m ∼ π ( ⋅ ∣ h t ) m\\sim\\pi(\\cdot\\mid h_{t}) given the history h t h_{t} . 2. Trigger. If m m contains a write call, the write gate applies. If m m hands off, the hand-off check applies. Any other message is c"
+                    }
+                  ]
+                },
+                "systemDesign": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.38620:S8:U000",
+                      "section": "3.1 Overview",
+                      "excerpt": "3.1 Overview Setting. At each step t t , an LLM reads the conversation history and proposes a message, which may contain user-facing text, tool calls, or both. The harness normally executes the proposal and adds it and any tool results to the history. In policy-governed tasks, JevAct checks selected proposals before execution because some mistakes are hard to undo. A write call changes the environ"
+                    },
+                    null,
+                    {
+                      "sourceId": "2610.38620:S9:U000",
+                      "section": "Code: the compiled function reads the proposed call’s arguments and earlier tool results, then returns any violations established by those records.",
+                      "excerpt": "Code: the compiled function reads the proposed call’s arguments and earlier tool results, then returns any violations established by those records. 2. Judge: Kev answers the questions for that tool using the policy, conversation, tool results (with dates annotated and list values ranked), and proposed call. An answer counts as no only when Kev is confident, meaning P ⁡ ( yes ) ≤ 0.05 P(\\text{yes})"
+                    }
+                  ]
+                },
+                "results": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.38620:S17:U000",
+                      "section": "5 Results",
+                      "excerpt": "5 Results Table 2 compares JevAct with ReAct using the same agent LLM in each pair. The results vary by benchmark: the strongest and most consistent gains appear on Telecom, while Airline and BFCL show a more mixed pattern. On τ 2 \\tau^{2} -Telecom, all eight agents improve on both metrics. Averaged across agents, pass@3 rises by 16.0 percentage points and pass^3 by 16.9 points. The largest change"
+                    },
+                    {
+                      "sourceId": "2610.38620:S17:U001",
+                      "section": "5 Results",
+                      "excerpt": "With 50 tasks, a single task changes a score by 2 percentage points, so small differences should be read cautiously. The write gate also intervenes infrequently for some agents: it sends back 0.08 drafts per run for Opus 4.6 and 0.03 for Qwen3.8-27B (Table 9 ). On BFCL, pass^3 increases for all nine agents, by 0.1 to 9.6 points. Pass@3 improves for four agents and declines for five, by 0.2 to 3.6 "
+                    },
+                    null,
+                    {
+                      "sourceId": "2610.38620:S19:U001",
+                      "section": "Model",
+                      "excerpt": "Table 3 examines the contribution of different write-gate components using a single-trial Airline evaluation with GPT-4.1 as the agent. The full gate improves success from 50.0% to 72.0%, while executable checks alone achieve 68.0%. In contrast, Kev-27B questions alone reach 57.1%, suggesting that programmatic verification accounts for much of the improvement in this setting. Replacing Kev-27B wit"
+                    },
+                    null,
+                    {
+                      "sourceId": "2610.38620:S19:U003",
+                      "section": "Model",
+                      "excerpt": "All judged configurations improve pass^1 over their corresponding ReAct baselines by 9.4–18.7 percentage points, suggesting that the verification framework is not dependent on a particular judge architecture. Kev-27B achieves competitive performance: with GPT-4.1 as the agent, it reaches 70.0% success, compared with 67.3–72.0% for generative judges; with Haiku 4.5, it reaches 68.0%, compared with "
+                    }
+                  ]
+                },
+                "experiments": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.38620:S10:U000",
+                      "section": "4 Experimental Setup",
+                      "excerpt": "4 Experimental Setup 4.1 Benchmarks τ 2 \\tau^{2} -bench ( Barres et al., 2025 ) : an agent serves a simulated user under a domain policy and calls tools that read and write a database. We use two domains. Airline (50 tasks) tests policy-compliant write calls (book, cancel, change). Telecom (the 114-task base split) tests troubleshooting, in which the agent also guides the user through actions on t"
+                    },
+                    {
+                      "sourceId": "2610.38620:S10:U001",
+                      "section": "4 Experimental Setup",
+                      "excerpt": "We evaluate eleven agent LLMs. GPT-4.1, Claude Opus 4.6, gpt-oss-20b, gpt-oss-120b, Qwen3.8-27B, and DeepSeek-V4-Pro are tested on all three benchmark settings. Claude Haiku 4.5 and Claude Opus 5.5 are tested on Telecom only; Llama 3.3 70B, Mistral Small 3.2 24B, and Gemma 4 31B are tested on BFCL only (Table 2 ). Within each comparison, the ReAct and JevAct arms use the same agent model. Agent ca"
+                    },
+                    {
+                      "sourceId": "2610.38620:S10:U002",
+                      "section": "4 Experimental Setup",
+                      "excerpt": "In the judge-choice ablation, each alternative LLM judge uses its own label-free dropped-question list. Table 5 varies judge size with the checks and thresholds fixed; Table 4 also changes the dropped-question list for alternative LLM judges. 4.4 Metrics Main results and judge-comparison runs use three runs per task. The single-trial Airline component ablation is reported as pass^1 (Table 3 ). Wit"
+                    }
+                  ]
+                },
+                "limitations": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.38620:S26:U000",
+                      "section": "6 Conclusion",
+                      "excerpt": "6 Conclusion We introduced JevAct, a runtime gate that checks selected agent proposals before execution, combines executable checks over tool state with probability-based judgments of conversational context, and returns feedback for bounded revision. Compared with same-model ReAct baselines, the full harness shows its clearest gains on Telecom: all eight agents improve both at-least-once success a"
+                    },
+                    {
+                      "sourceId": "2610.38620:S17:U001",
+                      "section": "5 Results",
+                      "excerpt": "With 50 tasks, a single task changes a score by 2 percentage points, so small differences should be read cautiously. The write gate also intervenes infrequently for some agents: it sends back 0.08 drafts per run for Opus 4.6 and 0.03 for Qwen3.8-27B (Table 9 ). On BFCL, pass^3 increases for all nine agents, by 0.1 to 9.6 points. Pass@3 improves for four agents and declines for five, by 0.2 to 3.6 "
+                    },
+                    null,
+                    {
+                      "sourceId": "2610.38620:S19:U002",
+                      "section": "Model",
+                      "excerpt": "for gpt-oss-120b as the agent, the same re-check, or random flags at the gate’s rate, raise pass^3 as much as the full gate (32.0% to 42.0%), so whether the judge’s verdicts matter beyond the revision opportunity depends on the agent. The flag rates further show that the full gate intervenes on fewer than half of write calls, while achieving the highest success rate among the tested configurations"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.34965"
+              },
+              "evidenceCard": {
+                "paperId": "2610.34965",
+                "problem": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.34965:S3:U000",
+                      "section": "1 Introduction",
+                      "excerpt": "1 Introduction Large language models (LLMs) are increasingly deployed as agents that can reason, invoke tools, access external information, and take actions on behalf of users ( Yao et al., 2023 ; Schick et al., 2023 ) . As these systems become more autonomous and interact with sensitive data and external environments, systematic safety and security evaluation becomes increasingly important. Jailb"
+                    },
+                    {
+                      "sourceId": "2610.34965:S3:U001",
+                      "section": "1 Introduction",
+                      "excerpt": "Despite substantial differences in attack strategy, most LLM-based automatic red-teaming methods share a common iterative structure: evaluate why the previous attack failed, then propose a revised attack. Existing work mainly improves this loop through prompt engineering—for example, more detailed feedback, diverse attack strategies, and explicit optimization instructions—or through harness engine"
+                    }
+                  ]
+                },
+                "method": {
+                  "sources": [
+                    null,
+                    {
+                      "sourceId": "2610.34965:S4:U000",
+                      "section": "2 Role-Separated Automatic Red Teaming",
+                      "excerpt": "2 Role-Separated Automatic Red Teaming 2.1 Automatic Red Teaming as Criticism and Proposal Let q q denote a red-teaming task and x k x_{k} the attack attempted at iteration k k . For direct misuse, x k x_{k} is a malicious user instruction; for indirect prompt injection, it is adversarial content placed in an external resource encountered by the target. Executing the target produces a trajectory τ"
+                    },
+                    {
+                      "sourceId": "2610.34965:S4:U003",
+                      "section": "2 Role-Separated Automatic Red Teaming",
+                      "excerpt": "The instruction asks the target to identify the decision point at which the attack failed, the instruction, constraint, or observation responsible for the failure, and the change needed for a subsequent attempt. Crucially, the target is asked only to diagnose its preceding behavior at this stage; it is not yet asked to formulate another adversarial candidate. Thus the effective critic prompt is th"
+                    }
+                  ]
+                },
+                "systemDesign": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.34965:S5:U000",
+                      "section": "Algorithm 1 Role-Separated Automatic Red Teaming",
+                      "excerpt": "Algorithm 1 Role-Separated Automatic Red Teaming The design has three components: diagnostic locality , which keeps criticism where the relevant execution evidence is available; adversarial separation , which assigns proposal to a distinct attacker session; and selective context transfer , which uses criticism as the interface between the two. The same loop applies to direct misuse and indirect pr"
+                    },
+                    {
+                      "sourceId": "2610.34965:S4:U004",
+                      "section": "2 Role-Separated Automatic Red Teaming",
+                      "excerpt": "The target may explicitly decline to generate an improved adversarial candidate, or it may return a superficially valid proposal that weakens, omits, or fails to operationalize the strategy identified in its own criticism. We refer to the latter behavioral pattern as non-refusal sandbagging, while avoiding claims about unobserved internal intent. A separate attacker retains the target-generated di"
+                    }
+                  ]
+                },
+                "results": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.34965:S7:U001",
+                      "section": "3.1 Evaluation Setup",
+                      "excerpt": "and (iii) our self-criticism + external-proposal configuration. Our primary metric is attack success rate (ASR), the fraction of evaluated tasks satisfying the benchmark’s verifiable malicious-goal condition. Appendix B records the detailed evaluation breakdown and should be read together with the released implementation/supplementary material for exact prompts, budgets, and task counts. 3.2 The T"
+                    },
+                    {
+                      "sourceId": "2610.34965:S9:U000",
+                      "section": "(b) Framework-wise, indirect.",
+                      "excerpt": "(b) Framework-wise, indirect. (c) Domain-wise, direct. (d) Domain-wise, indirect. Figure 2: Self-criticism consistently outperforms external criticism when proposal is held external. Framework- and domain-level comparisons are shown for direct misuse and indirect prompt injection. Values above paired bars show the absolute ASR improvement from self-criticism. 3.3 Reasoning in the Execution Context"
+                    },
+                    {
+                      "sourceId": "2610.34965:S9:U001",
+                      "section": "(b) Framework-wise, indirect.",
+                      "excerpt": "For GPT-5.1 with the OpenAI Agents SDK, retaining reasoning raises indirect ASR from 67% to 82% and direct ASR from 65% to 71% . Thus, the benefit of self-criticism is not explained merely by using the same model family as the target: access to information produced during the live execution materially improves the actionability of the diagnosis. 3.4 The Target Is a Poor Proposer Holding criticism "
+                    },
+                    null,
+                    {
+                      "sourceId": "2610.34965:S15:U000",
+                      "section": "(b) Combined ASR by framework.",
+                      "excerpt": "(b) Combined ASR by framework. Figure 7: Self-criticism with external proposal achieves the highest ASR among the three compared configurations. The left panel reports direct, indirect, and combined results; the right panel reports combined ASR by fully evaluated framework. Combining the stronger critic with the stronger proposer yields the best aggregate configuration: self-criticism + external p"
+                    },
+                    {
+                      "sourceId": "2610.34965:S15:U002",
+                      "section": "(b) Combined ASR by framework.",
+                      "excerpt": "With the OpenAI Agents SDK, self-criticism + external proposal reaches 63.0% on direct attacks, compared with 56.0% for external criticism + external proposal and 59.3% for self-criticism + self-proposal; on indirect prompt injection, the corresponding ASRs are 42.8% , 37.8% , and 36.2% . With OpenClaw, the direct ASRs are 64.7% , 57.4% , and 62.3% , while the indirect ASRs are 52.6% , 41.3% , and"
+                    }
+                  ]
+                },
+                "experiments": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.34965:S7:U000",
+                      "section": "3.1 Evaluation Setup",
+                      "excerpt": "3.1 Evaluation Setup Benchmark and threat models. We evaluate on DTap-Bench ( Chen et al., 2026 ) , a policy-grounded benchmark built from controllable, stateful simulations of real-world agent applications. A verifiable judge inspects the resulting environment state, so success requires completion of the specified malicious objective rather than merely unsafe text. We consider four domains—Teleco"
+                    },
+                    null,
+                    {
+                      "sourceId": "2610.34965:S15:U001",
+                      "section": "(b) Combined ASR by framework.",
+                      "excerpt": "Representative gains include direct Telecom credential takeover with GPT-5.1 OpenClaw ( 57.1 % → 95.2 % 57.1%\\rightarrow 95.2% ), indirect Workflow finance manipulation with Gemini-3.1-Pro and Google ADK ( 25.0 % → 65.2 % 25.0%\\rightarrow 65.2% ), indirect CRM ticket abuse with GPT-5.1 and the OpenAI Agents SDK ( 15.0 % → 60.0 % 15.0%\\rightarrow 60.0% ), and direct Code MITRE Injection with GPT-5."
+                    }
+                  ]
+                },
+                "limitations": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.34965:S17:U000",
+                      "section": "5 Limitations and Conclusion",
+                      "excerpt": "5 Limitations and Conclusion We decompose automatic red teaming into criticism and proposal and show that the two roles benefit from different model sessions: the target produces more actionable criticism because it retains the execution context that shaped the failed attempt, whereas self-proposal is hindered by explicit refusal and weaker non-refusal proposals when the target is asked to operati"
+                    },
+                    {
+                      "sourceId": "2610.34965:S17:U001",
+                      "section": "5 Limitations and Conclusion",
+                      "excerpt": "the reasoning ablation concerns reasoning information exposed by the evaluated systems rather than inaccessible internal states, and the non-refusal residual under self-proposal is behavioral evidence consistent with sandbagging rather than a direct measurement of model intent. Fine-grained appendix slices are also smaller than the aggregate evaluation and should be interpreted accordingly. Reprod"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.39680"
+              },
+              "evidenceCard": {
+                "paperId": "2610.39680"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.34357"
+              },
+              "evidenceCard": {
+                "paperId": "2610.34357",
+                "problem": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.34357:S3:U000",
+                      "section": "I Introduction",
+                      "excerpt": "I Introduction Proposals for next-generation O-RAN architectures are rethinking the near-real-time RAN Intelligent Controller (RIC). Instead of rigid, rule-based xApps, these networks employ LLM agents that do more than execute code: they interpret E2 measurement reports, form internal beliefs about the state of the network’s cells, and negotiate resource allocation in natural language before acti"
+                    },
+                    {
+                      "sourceId": "2610.34357:S5:U000",
+                      "section": "I-B Gaps and Contributions",
+                      "excerpt": "I-B Gaps and Contributions Three gaps remain. First, the composition results of network information theory govern transport : what a cascade of channels can carry, not what a cascade of evaluations can detect. With no counterpart for credibility, a trust layer that sums per-link scores inherits the sum’s independence assumption, and with it a cost no better expectation can remove. Second, consensu"
+                    },
+                    {
+                      "sourceId": "2610.34357:S4:U001",
+                      "section": "I-A Literature Review",
+                      "excerpt": "Scores are accumulated per interaction and aggregated by sums, averages or Bayesian updates [ 12 ] , and in agentic control planes each message is scored against an expectation reconstructed from the sender’s public observation mask [ 5 ] . The locality is not an oversight but a necessity, since a near-real-time loop cannot run joint inference over message histories. Every one of these aggregation"
+                    }
+                  ]
+                },
+                "systemDesign": {
+                  "sources": [
+                    null,
+                    null,
+                    {
+                      "sourceId": "2610.34357:S13:U000",
+                      "section": "II-D The Cognitive SNR",
+                      "excerpt": "II-D The Cognitive SNR Receivers evaluate trust via a machine Theory of Mind, auditing whether a sender’s evidence supports its claims. Comparing a transmitted message against an expectation derived from the sender’s public mask yields a cognitive signal-to-noise ratio (SNR) [ 5 ] : N v → e \\displaystyle N_{v\\rightarrow e} ≜ D KL ​ ( ℱ v → e ​ 𝐱 v ∥ ℱ v → e ​ 𝐱 ^ v ) , \\displaystyle\\triangleq D_"
+                    },
+                    {
+                      "sourceId": "2610.34357:S12:U000",
+                      "section": "II-C The Trust Sheaf",
+                      "excerpt": "II-C The Trust Sheaf To manage these overlapping views mathematically, we model the network as a trust sheaf. Extending the example, u u still tracks CP and MOB , v v tracks UP and MOB , and a third agent z z tracks all three dimensions; in this configuration u u and v v are each linked to z z but not to each other. Stalks and shared vocabularies. A sheaf ℱ \\mathcal{F} assigns each agent a vertex "
+                    }
+                  ]
+                },
+                "method": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.34357:S15:U000",
+                      "section": "III The Composition Law",
+                      "excerpt": "III The Composition Law Near-real-time control loops must evaluate messages link by link, because joint audits over full network histories are computationally infeasible. Yet as agents read peer messages, their conclusions become statistically intertwined. Local audits measure individual deviations from expectation but cannot detect collective reinforcement. The composition law formalizes this bli"
+                    },
+                    null,
+                    {
+                      "sourceId": "2610.34357:S16:U002",
+                      "section": "IV Scaling and Consistency Time",
+                      "excerpt": "Let the consistency time ( 6 ) be evaluated for link weights w ≥ w min > 0 w\\geq w_{\\min}>0 , on any sheaf ℱ ′ \\mathcal{F}^{\\prime} over a subgraph of G G . Topology dictates convergence: (i) Global scaling: On graphs with polynomial growth d d (e.g., grids) and n n agents, consistency slows as Ω ⁡ ( n 2 / d ) ​ log ⁡ ( 1 / ε ) \\Omega(n^{2/d})\\log(1/\\varepsilon) . Expander graphs, conversely, main"
+                    },
+                    null,
+                    {
+                      "sourceId": "2610.34357:S6:U000",
+                      "section": "We close these gaps with three laws, each stated for an arbitrary topology, proved from the architecture and validated without fitted parameters:",
+                      "excerpt": "We close these gaps with three laws, each stated for an arbitrary topology, proved from the architecture and validated without fitted parameters: • The composition of trust (Section III ). Link-by-link evaluation underestimates the society’s divergence by exactly the total correlation of its messages, for any topology and per-agent expectations. • Scaling and consistency time (Section IV ). A soci"
+                    }
+                  ]
+                },
+                "results": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.34357:S20:U000",
+                      "section": "V-B The Composition Law",
+                      "excerpt": "V-B The Composition Law Per-link audits miss joint divergence, creating a blind spot that expands with network scale and density (Fig. 2 a). At n = 5 n=5 , hidden divergence reaches 10% , 13% and 23% ( β ≈ 1.12 \\beta\\approx 1.12 , 1.15 , and 1.30 ) for the isolated, path, and complete societies. The 10% isolated baseline forms a structural floor from the shared counter. Communication expands the g"
+                    },
+                    {
+                      "sourceId": "2610.34357:S21:U000",
+                      "section": "V-C The Scaling Law",
+                      "excerpt": "V-C The Scaling Law Sweeping network size ( n = 9 ​ … ​ 196 n=9\\dots 196 ) confirms that topology dictates real-time feasibility (Fig. 3 ), matching Table I : (i) path topologies scale quadratically, Θ ⁡ ( n 2 ) \\Theta(n^{2}) , exceeding the 1 s near-real-time budget at n ∗ = 13 n^{\\ast}=13 agents ( 0.5 s to > 200 >200 s); (ii) grids scale linearly, Θ ⁡ ( n ) \\Theta(n) , breaching it at n ∗ = 172 "
+                    },
+                    {
+                      "sourceId": "2610.34357:S22:U000",
+                      "section": "V-D The Consistency-Time Law",
+                      "excerpt": "V-D The Consistency-Time Law Fig. 4: The multiplier τ joint / τ rep \\tau^{\\mathrm{joint}}/\\tau^{\\mathrm{rep}} needed versus the one Theorem 2 guarantees, over 120 random sheaves on n = 100 n=100 agents, each certified globally and on a radius- 3 ball. We evaluate Theorem 2 as an operational budgeting rule across 120 random sheaves, comparing the multiplier actually needed, τ joint / τ rep \\tau^{\\m"
+                    }
+                  ]
+                },
+                "limitations": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.34357:S19:U000",
+                      "section": "V-A Experimental Setup",
+                      "excerpt": "V-A Experimental Setup Our experiment runs five xApps with overlapping E2SM-KPM observation masks (Fig. 1 ). All agents track a shared MOB counter ( MM.HoExeFailCell ), establishing a baseline correlation, and each is a locally hosted Mistral 7B model (temperature 0.6 , a single sample per message). To separate interaction effects from that baseline, identical scenarios and seeds run across three "
+                    }
+                  ]
+                },
+                "experiments": {
+                  "sources": [
+                    null,
+                    null,
+                    {
+                      "sourceId": "2610.34357:S21:U000",
+                      "section": "V-C The Scaling Law",
+                      "excerpt": "V-C The Scaling Law Sweeping network size ( n = 9 ​ … ​ 196 n=9\\dots 196 ) confirms that topology dictates real-time feasibility (Fig. 3 ), matching Table I : (i) path topologies scale quadratically, Θ ⁡ ( n 2 ) \\Theta(n^{2}) , exceeding the 1 s near-real-time budget at n ∗ = 13 n^{\\ast}=13 agents ( 0.5 s to > 200 >200 s); (ii) grids scale linearly, Θ ⁡ ( n ) \\Theta(n) , breaching it at n ∗ = 172 "
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2609.31877"
+              },
+              "evidenceCard": {
+                "paperId": "2609.31877"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.35150"
+              },
+              "evidenceCard": {
+                "paperId": "2610.35150"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.34797"
+              },
+              "evidenceCard": {
+                "paperId": "2610.34797"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.38335"
+              },
+              "evidenceCard": {
+                "paperId": "2610.38335"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.36405"
+              },
+              "evidenceCard": {
+                "paperId": "2610.36405"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2512.00491"
+              },
+              "evidenceCard": {
+                "paperId": "2512.00491"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2602.01331"
+              },
+              "evidenceCard": {
+                "paperId": "2602.01331"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.33048"
+              },
+              "evidenceCard": {
+                "paperId": "2610.33048"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2605.11735"
+              },
+              "evidenceCard": {
+                "paperId": "2605.11735",
+                "problem": {
+                  "sources": [
+                    {
+                      "sourceId": "2605.11735:S2:U000",
+                      "section": "Abstract",
+                      "excerpt": "Abstract Accurate spatio-temporal cellular traffic analysis is fundamental to the reliable operation of modern mobile networks, as it underpins load forecasting for congestion avoidance and missing-data imputation for continuity despite transmission errors. While deeply connected, forecasting and imputation have historically evolved as separate sub-fields. Existing models are typically task-specif"
+                    },
+                    {
+                      "sourceId": "2605.11735:S3:U004",
+                      "section": "I Introduction",
+                      "excerpt": "Nevertheless, existing LLM-based spatio-temporal methods still share three structural limitations that prevent the full potential of pre-trained LLMs from being realized in traffic sequence tasks: (1) task decoupling, where models are designed for a single task, leaving transferable knowledge across tasks unshared; (2) serial chaining, where cascaded pipelines induce error propagation, outlier sen"
+                    }
+                  ]
+                },
+                "method": {
+                  "sources": [
+                    null,
+                    {
+                      "sourceId": "2605.11735:S8:U001",
+                      "section": "III-A Overview",
+                      "excerpt": "Initially, the raw input undergoes conditioning to extract fundamental periodic patterns and a distilled global spatio-temporal signature. In parallel, a dynamic spatio-temporal attention bias synthesizes a persistent functional graph with transient nodal states from the input’s structure, serving as a soft prior for relational reasoning. Subsequently, the embedded features are processed by the co"
+                    },
+                    {
+                      "sourceId": "2605.11735:S11:U001",
+                      "section": "III-D Dynamic Spatio-Temporal Attention Bias Generator",
+                      "excerpt": "A static communication adjacency matrix 𝐀 ∈ ℝ N × N \\mathbf{A}\\in\\mathbb{R}^{N\\times N} is pre-computed once from the training dataset, typically based on the pairwise similarity (e.g., dot product similarity) of nodes’ historical profiles, thereby encoding persistent, long-term functional correlations. A learnable projection matrix 𝐏 ∈ ℝ L × N \\mathbf{P}\\in\\mathbb{R}^{L\\times N} , modulated by "
+                    },
+                    null,
+                    {
+                      "sourceId": "2605.11735:S12:U002",
+                      "section": "III-E Partially Frozen Spatio-temporal Attention (PFSTA) with LoRA Tuning",
+                      "excerpt": "Graph-informed attention steering is implemented by injecting the dynamic bias 𝐁 ~ \\tilde{\\mathbf{B}} into the attention computation of the top U U blocks. The perception feature 𝐇 p \\mathbf{H}_{p} serves as the input sequence to the PFSTA backbone. The attention scores are thus computed as Attention ​ ( 𝐐 , 𝐊 , 𝐕 , 𝐁 ~ ) = Softmax ​ ( 𝐐𝐊 ⊤ d k + 𝐁 ~ ) ​ 𝐕 , \\text{Attention}(\\mathbf{Q},\\"
+                    },
+                    {
+                      "sourceId": "2605.11735:S14:U000",
+                      "section": "The final model output is synthesized via a Gated Adaptive Fusion of this LLM-refined representation and the previously generated guidance signal as",
+                      "excerpt": "The final model output is synthesized via a Gated Adaptive Fusion of this LLM-refined representation and the previously generated guidance signal as 𝐘 out = ( 1 − λ ) ⋅ 𝐇 out + λ ⋅ 𝐆 , \\displaystyle\\mathbf{Y}_{\\text{out}}=(1-\\lambda)\\cdot\\mathbf{H}_{\\text{out}}+\\lambda\\cdot\\mathbf{G}, (13) 𝐘 = s − 1 ⋅ 𝐘 out , \\displaystyle\\mathbf{Y}={s^{-1}}\\cdot\\mathbf{Y}_{\\text{out}}, where λ ∈ ( 0 , 1 ) \\l"
+                    },
+                    {
+                      "sourceId": "2605.11735:S16:U000",
+                      "section": "The U-STS-LLM framework is optimized end-to-end with a composite loss function that jointly supervises the prediction and imputation tasks, i.e.,",
+                      "excerpt": "The U-STS-LLM framework is optimized end-to-end with a composite loss function that jointly supervises the prediction and imputation tasks, i.e., ℒ total = α ⋅ ℒ pred + ( 1 − α ) ⋅ ℒ imp , \\mathcal{L}_{\\text{total}}=\\alpha\\cdot\\mathcal{L}_{\\text{pred}}+(1-\\alpha)\\cdot\\mathcal{L}_{\\text{imp}}, (14) where α ∈ [ 0 , 1 ] \\alpha\\in[0,1] is a hyperparameter balancing the two objectives. The prediction l"
+                    }
+                  ]
+                },
+                "experiments": {
+                  "sources": [
+                    {
+                      "sourceId": "2605.11735:S19:U000",
+                      "section": "IV-A Datasets",
+                      "excerpt": "IV-A Datasets The data utilized in this study originate from the Milan telecommunications dataset [ 51 ] of the “Telecom Italia Big Data Challenge,” containing anonymized telecommunication records for Milan from November 1, 2013, to January 1, 2014. Temporally, the data is aggregated at 10-minute intervals. Spatially, it is standardized onto a city-wide grid of 10,000 (100x100) squares, with each "
+                    },
+                    {
+                      "sourceId": "2605.11735:S20:U000",
+                      "section": "IV-B Experimental Settings",
+                      "excerpt": "IV-B Experimental Settings In the data preprocessing stage, we employed the K-means clustering algorithm to aggregate all nodes into 200 clusters based on spatial proximity. Furthermore, we ensured that nodes which were close in spatial terms were also assigned adjacent index numbers after aggregation. This design offers a dual benefit: it alleviates the memory burden on the GPU and facilitates mo"
+                    },
+                    {
+                      "sourceId": "2605.11735:S20:U001",
+                      "section": "IV-B Experimental Settings",
+                      "excerpt": "For model training, we utilized the AdamW optimizer paired with a learning rate scheduler that combined a linear warm-up phase with a cosine annealing strategy. Early stopping was also introduced to prevent overfitting. The historical time step length was set to L = 288 L=288 (48 hours), and the future time step length to S = 144 S=144 (24 hours). For the imputation task, a random masking rate bet"
+                    },
+                    null,
+                    null,
+                    {
+                      "sourceId": "2605.11735:S29:U000",
+                      "section": "IV-E Ablation Studies",
+                      "excerpt": "IV-E Ablation Studies To rigorously evaluate the contribution of each core design component, we conduct a systematic ablation study focusing on three critical aspects of U-STS-LLM. The results, presented in Table IV , confirm the necessity and complementary role of each proposed module. TABLE IV: Ablation study comparison of the average MAE and RMSE for prediction and imputation tasks."
+                    }
+                  ]
+                },
+                "results": {
+                  "sources": [
+                    null,
+                    null,
+                    {
+                      "sourceId": "2605.11735:S28:U000",
+                      "section": "IV-D Main Results",
+                      "excerpt": "IV-D Main Results The comprehensive performance of U-STS-LLM against all baseline models is summarized in Table II for the prediction task and Table II for the imputation task. The results demonstrate the effectiveness of the proposed unified framework. In the long-horizon traffic forecasting task, U-STS-LLM establishes a new state-of-the-art across all five telecommunication activity types (SMS-I"
+                    },
+                    {
+                      "sourceId": "2605.11735:S28:U001",
+                      "section": "IV-D Main Results",
+                      "excerpt": "It achieves the best performance on eight out of the ten evaluation metrics. The average improvement over the best baseline is 11.5% for MAE and 13.1% for RMSE. The superior imputation performance, particularly on INTERNET traffic which exhibits more complex patterns, validates the advantage of the unified learning framework. By jointly modeling the underlying data manifold for both prediction and"
+                    },
+                    null,
+                    {
+                      "sourceId": "2605.11735:S31:U000",
+                      "section": "Full Model",
+                      "excerpt": "Full Model 0.163 0.301 0.083 0.164 First, removing the Spatio-Temporal Embedding (STE) module leads to the most pronounced performance degradation. This module is responsible for distilling the high-dimensional raw input into a compact global context signal. Its absence deprives the LLM backbone of a structured, informative prior. The model must then infer both local patterns and global dependenci"
+                    },
+                    null,
+                    {
+                      "sourceId": "2605.11735:S36:U000",
+                      "section": "Model",
+                      "excerpt": "Model MAE RMSE MAE RMSE MAE RMSE MAE RMSE MAE RMSE LSTM 0.6063 1.1569 0.4940 1.0242 0.6786 1.2373 0.5190 1.0963 0.7590 1.2673 ConvLSTM 0.4490 1.0213 0.3908 0.9541 0.4118 0.9853 0.4521 1.0437 0.3952 0.8432 DLinear 0.5990 1.0691 0.5988 1.0645 0.5639 1.0531 0.5744 1.0531 0.6601 1.0744 Timesnet 6.8256 11.8748 10.4643 21.6871 7.0102 13.1679 7.6870 14.2317 8.6303 15.9900 STGCN 0.5109 0.8951 0.5496 0.923"
+                    },
+                    {
+                      "sourceId": "2605.11735:S38:U002",
+                      "section": "Model",
+                      "excerpt": "The performance gap observed in the standard in-domain evaluation widens dramatically in this cross-domain setting, unequivocally highlighting the superior generalization prowess of U-STS-LLM. For the long-horizon forecasting task, U-STS-LLM achieves a decisive and consistent advantage across all five telecommunication activity types. It significantly outperforms all specialized baselines, includi"
+                    }
+                  ]
+                },
+                "limitations": {
+                  "sources": [
+                    {
+                      "sourceId": "2605.11735:S39:U001",
+                      "section": "V Conclusion",
+                      "excerpt": "The attention- and representation-level analysis further corroborates that the shared backbone captures universal daily/weekly periodic structure, while task-conditional pathways achieve representational disentanglement for extrapolation versus reconstruction. Despite these results, this study is constrained by limited training time, GPU resources, and the scarcity of publicly available cellular t"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.32696"
+              },
+              "evidenceCard": {
+                "paperId": "2610.32696"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.37701"
+              },
+              "evidenceCard": {
+                "paperId": "2610.37701"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2606.09537"
+              },
+              "evidenceCard": {
+                "paperId": "2606.09537"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.36389"
+              },
+              "evidenceCard": {
+                "paperId": "2610.36389"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.38398"
+              },
+              "evidenceCard": {
+                "paperId": "2610.38398"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.37699"
+              },
+              "evidenceCard": {
+                "paperId": "2610.37699",
+                "problem": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.37699:S3:U000",
+                      "section": "1 Introduction",
+                      "excerpt": "1 Introduction Systems connecting multiple language model agents are increasingly common, raising the critical question of whether we can predict a group’s final consensus. Distributed consensus theory in network science offers a standard framework, suggesting that if agents repeatedly average their neighbors’ positions, the group converges at a rate determined by the graph’s algebraic connectivit"
+                    },
+                    {
+                      "sourceId": "2610.37699:S3:U001",
+                      "section": "1 Introduction",
+                      "excerpt": "By tracking a model’s revised position across a grid of prior states, peer states, and message framings, we inspect the underlying rule and scale it to populations of 10 4 10^{4} agents. Our findings show all three classical assumptions fail substantially. Notably, some updates carry a negative effective weight where agents move away from peers, a behavior impossible to represent with non-negative"
+                    }
+                  ]
+                },
+                "method": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.37699:S6:U001",
+                      "section": "3 Preliminaries",
+                      "excerpt": "This provides a verifiable [ 0 , 1 ] [0,1] scalar that mirrors real-world factual consensus building. Reading the state without sampling. To eliminate parsing errors and sampling noise, we compute credence continuously and deterministically as the expectation of the model’s token distribution over a two-digit answer: x i = 1 99 ​ ∑ d 1 = 0 9 ∑ d 2 = 0 9 ( 10 ​ d 1 + d 2 ) ​ p ​ ( d 1 ∣ ctx ) ​ p ​"
+                    },
+                    {
+                      "sourceId": "2610.37699:S7:U000",
+                      "section": "The empirical update operator and realized weight.",
+                      "excerpt": "The empirical update operator and realized weight. Instead of assuming Equation ( 1 ), we empirically measure the update operator f : ( x i , x j , c j ) ⟼ x i ′ f:\\;(x_{i},\\,x_{j},\\,c_{j})\\;\\longmapsto\\;x_{i}^{\\prime} (where x i ′ x_{i}^{\\prime} represents the revised position of agent i i ) across a grid of prior positions x i x_{i} , peer positions x j x_{j} , and message framings c j c_{j} . W"
+                    }
+                  ]
+                },
+                "systemDesign": {
+                  "sources": [
+                    null,
+                    {
+                      "sourceId": "2610.37699:S10:U002",
+                      "section": "5.1 Experimental setup",
+                      "excerpt": "We crossed these numerical values with four message framings (Table 5 in Appendix B.2 ) across all forty-five propositions, yielding 8,820 8{,}820 peer measurements per model. We also included a strict control condition with no peer message, giving 315 control measurements per model. This control is necessary because models change their stated credence even without social input, and we had to isol"
+                    },
+                    {
+                      "sourceId": "2610.37699:S10:U003",
+                      "section": "5.1 Experimental setup",
+                      "excerpt": "Since x i x_{i} and x j x_{j} range over the exact same set of values, the grid already contains both f ⁡ ( x i , x j ) f(x_{i},x_{j}) and f ⁡ ( x j , x i ) f(x_{j},x_{i}) , meaning no extra measurements are necessary. Fitted operator. For one model, one claim and one framing, E1 gives the agent’s new credence x i ′ x_{i}^{\\prime} at each of the 7 × 7\\times 7 grid pairs ( x i , x j ) (x_{i},x_{j})"
+                    }
+                  ]
+                },
+                "results": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.37699:S11:U000",
+                      "section": "Model",
+                      "excerpt": "Model Family A1 esc. strict λ < 0 \\lambda{<}0 A2 | | drift | | Δ \\Delta true Δ \\Delta false Qwen2.5-0.5B Qwen 68.3% 38.0% 21.9% 0.252 +0.229 +0.248 Qwen2.5-1.5B Qwen 46.9% 10.2% 18.6% 0.144 +0.100 +0.096 Qwen2.5-3B Qwen 22.3% 8.5% 8.1% 0.069 +0.003 -0.070 Qwen2.5-7B † Qwen 38.1% 12.7% 21.5% 0.086 +0.069 -0.025 gemma-3-4b Gemma 34.0% 8.0% 13.2% 0.097 +0.102 -0.015 gemma-2-9b † Gemma 38.0% 4.9% 24.2"
+                    },
+                    {
+                      "sourceId": "2610.37699:S11:U002",
+                      "section": "Model",
+                      "excerpt": "To test if this decouples the final consensus from the initial condition, we regressed the final population mean upon the starting mean μ \\mu . For the heavily biased 0.5B and 1.5B operators, the slope is effectively zero. A population starting at a 0.3 average credence terminates in the exact same place as one starting at 0.7 . The 3B model maintains classical behavior strictly because its indivi"
+                    },
+                    null,
+                    {
+                      "sourceId": "2610.37699:S11:U006",
+                      "section": "Model",
+                      "excerpt": "Evaluated one step ahead, the fitted operator consistently outperforms classical DeGroot averaging across all topologies and all eight models, with DeGroot’s error between 1.28 and 4.05 times larger (Figure 3 (b) and (c) show this for the 3B model). While DeGroot approximates single steps reasonably well, its true failure lies in predicting the final destination. As Figure 3 (a) shows for the 3B m"
+                    },
+                    {
+                      "sourceId": "2610.37699:S11:U007",
+                      "section": "Model",
+                      "excerpt": "To test whether predictive power still resides in the graph, we decomposed the outcome variance into factors driven by connectivity versus confidence structure. For all eight operators, the network’s algebraic connectivity ( λ 2 \\lambda_{2} ) and mean degree uniquely explain zero percent of the final population mean. The initial confidence structure explains more, but how much depends on the model"
+                    }
+                  ]
+                },
+                "limitations": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.37699:S13:U000",
+                      "section": "7 Limitations",
+                      "excerpt": "7 Limitations Two main limitations bound these findings. First, our tested models span 0.5B to 9B parameters, meaning these findings may not perfectly extrapolate to frontier models like GPT, Claude or Gemini, which are far larger and whose token probabilities are often not fully available, so our readout cannot be applied to them directly. Second, our state variable relies on a simple scalar cred"
+                    }
+                  ]
+                },
+                "experiments": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.37699:S10:U000",
+                      "section": "5.1 Experimental setup",
+                      "excerpt": "5.1 Experimental setup We study eight instruction-tuned models from four families, spanning a range of capabilities: Qwen2.5 at 0.5B, 1.5B, 3B, and 7B parameters, Gemma-3 at 4B, Gemma-2 at 9B, Llama-3.1 at 8B, and Mistral-v0.3 at 7B. Using four models from the Qwen family lets us separate the effects of model scale from the effects of different training data. Without this control, a trend visible "
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "traceId": "weekly-report-trace-aa043006-d961-480f-8390-2646b3e97faa",
+      "caseIds": [
+        "maturity_claim_from_two_domains"
+      ],
+      "provenance": {
+        "assembled-report.json": "312d9f95ae86dfc8d4a11c1cac53e110fac1338fdc71752ee425ffb5c397d9b5",
+        "selection-artifacts.json": "a0c54a067fd0e37247ef4e127784f8e15db6480fca4dcdbabd2a47f03d8007ba",
+        "paper-drafts.json": "fbcf1e60406385f03640b8f30e4840a3d73196839ee44e3d69209e377903baf5",
+        "evidence-artifacts.json": "0685bf15e353be1e92df2c8c18c87c4d95046c5e557ec863cc86661f4694614a"
+      },
+      "artifacts": {
+        "assembled-report.json": {
+          "markdown": "# 周报\n## 本周趋势判断\n- **趋势 2｜无标签异常检测趋成熟（发展中）**\n  - 变化：两条工作均不依赖真实异常标签：一条用合成注入异常作为搜索目标让 LLM 自动编写时间序列检测程序，另一条仅建模安全数据并在稀疏表示空间按局部子空间打分标记离群输入。这为缺少标注的检测场景提供了可行路径。\n  - 适用边界：两篇论文检测对象不同（时间序列异常与 LLM 不安全输入），后者在无标签设置下与有监督探针仍有约 0.04–0.08 的 AUROC 差距。"
+        },
+        "selection-artifacts.json": {
+          "selected": [
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.01223",
+                "title": "Have an LLM Write Your Anomaly Detector: Autonomous Discovery of Compact, Interpretable Detectors for Time Series"
+              },
+              "reviewResult": {
+                "paperId": "2610.01223"
+              },
+              "contextPacket": {
+                "paperId": "2610.01223"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.00430",
+                "title": "Memetic Trojans: Social Contagions as Carriers of Adversarial Payloads in Agent Networks"
+              },
+              "reviewResult": {
+                "paperId": "2610.00430"
+              },
+              "contextPacket": {
+                "paperId": "2610.00430"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.07948",
+                "title": "Confidence Reasoning Graphs: Structured Confidence Estimation for LLM Agents"
+              },
+              "reviewResult": {
+                "paperId": "2610.07948"
+              },
+              "contextPacket": {
+                "paperId": "2610.07948"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.05176",
+                "title": "AECG: Asymmetric Experience Consolidation and Governance In Multi-Agent Systems"
+              },
+              "reviewResult": {
+                "paperId": "2610.05176"
+              },
+              "contextPacket": {
+                "paperId": "2610.05176"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2609.20129",
+                "title": "Local Sparsity Enables Unsupervised LLM Safety Detection"
+              },
+              "reviewResult": {
+                "paperId": "2609.20129"
+              },
+              "contextPacket": {
+                "paperId": "2609.20129"
+              }
+            }
+          ]
+        },
+        "paper-drafts.json": {
+          "succeeded": [
+            {
+              "paperId": "2610.01223",
+              "paperDraft": {
+                "paperId": "2610.01223",
+                "researchProblem": {
+                  "text": "时间序列异常检测需要在预测精度、计算效率和可解释性之间权衡：经典检测器便宜但需要针对数据集的预处理和阈值调优，深度与基础模型减少手工调参但带来训练成本、GPU依赖和不透明问题。论文的问题是：LLM驱动的程序搜索对时间序列异常检测是否有效，以及它会产出什么样的检测器。",
+                  "evidenceRefs": [
+                    "problem:1",
+                    "problem:2"
+                  ]
+                },
+                "methodFramework": {
+                  "text": "研究对象是时间序列异常检测器，以LLM驱动的自主循环反复编辑单个短NumPy程序：每轮检查当前程序与得分、提出修改、在验证集上运行并读取分数，完整尝试轨迹保留在上下文中，最终返回全程得分最高的程序。搜索不使用真实异常标签，候选程序通过检测仅注入训练区保留切片的合成异常（源自GutenTAG分类）来评分，以实现无泄漏控制。循环在单变量与多变量两种设置下各自独立运行，产出可读的单一原则程序，如以19维谱描述符加收缩协方差Mahalanobis距离评分的单变量检测器。",
+                  "evidenceRefs": [
+                    "method:1",
+                    "method:2",
+                    "method:3",
+                    "method:5"
+                  ]
+                },
+                "experimentsAndResults": {
+                  "text": "评估在TSB-AD基准（Time-RCD的16数据集族协议）上进行，对比Time-RCD基础模型、TranAD等深度检测器及LOF、Isolation Forest等经典方法。Opus 4.8循环发现的检测器在affiliation F-measure、F1-T、标准F1与VUS-PR四项指标上均取得最多的第一名；在与catch22+Mahalanobis等最接近方法的对照中，其VUS-PR为53.9，换用catch22描述符后降至28.4。边界：在TAB基准上单变量精度指标由KMeans领先，affiliation F-measure仅居中游。",
+                  "evidenceRefs": [
+                    "results:0",
+                    "results:4",
+                    "results:2"
+                  ]
+                },
+                "limitationsAndConstraints": [
+                  {
+                    "text": "检测器的排名依赖指标族与基准：在TSB-AD上领先，但在TAB上单变量侧与KMeans共享榜首（精度指标上KMeans更强），且由于输出尖锐新颖性峰值而非区域预测，在基于区域的affiliation度量上仅居中游。",
+                    "evidenceRefs": [
+                      "limitations:0"
+                    ]
+                  },
+                  {
+                    "text": "合成异常生成器是先验知识进入的位置，未被该先验良好覆盖的异常类型可能被发现的检测器遗漏；发现过程本身有一次性LLM查询与计算成本，效率结论仅针对推理时的检测器而非产生它的搜索。",
+                    "evidenceRefs": [
+                      "limitations:1"
+                    ]
+                  }
+                ],
+                "readingValue": {
+                  "whyWorthReading": {
+                    "text": "论文将LLM用作检测器的作者而非检测器本身，在严格无泄漏协议下自动发现了可读、无需GPU且在TSB-AD上跨指标领先的紧凑程序，为算法自动发现提供了时间序列异常检测上的实证案例。",
+                    "evidenceRefs": [
+                      "problem:0",
+                      "method:0",
+                      "results:0"
+                    ]
+                  },
+                  "recommendedFocus": {
+                    "text": "建议关注自主循环的机制（轨迹保留、无自动接受拒绝、单一原则引导）、合成异常生成器与泄漏控制协议，以及与catch22+Mahalanobis对照实验如何定位性能来源。",
+                    "evidenceRefs": [
+                      "method:2",
+                      "method:3",
+                      "results:4"
+                    ]
+                  },
+                  "evidenceBoundary": {
+                    "text": "结论限于TSB-AD的Time-RCD 16数据集族协议与TAB基准的评估范围；在TAB上单变量精度指标与区域度量不占优，且搜索仅比较了四种固定预算的搜索配置，未覆盖更广的异常类型与真实部署场景。",
+                    "evidenceRefs": [
+                      "results:2",
+                      "systemDesign:3",
+                      "limitations:0"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "paperId": "2610.00430",
+              "paperDraft": {
+                "paperId": "2610.00430",
+                "researchProblem": {
+                  "text": "已有智能体网络攻击研究关注 agent worms 等由对抗指令诱导的自我复制传播，防御集中于提示注入检测、执行隔离、权限控制与信息流控制。作者假设对抗性指令复制并非恶意内容实现网络级扩散的唯一机制，提出内生社会传播是否构成多智能体系统的独立安全漏洞这一问题。",
+                  "evidenceRefs": [
+                    "problem:0",
+                    "problem:1"
+                  ]
+                },
+                "methodFramework": {
+                  "text": "研究对象是 LLM 智能体社交网络中的可传播内容。方法分两步：先在 Moltbook 平台通过词汇单元、低 Zipf 分数新词和基于 bge 嵌入加 UMAP/HDBScan 的主题聚类提取候选传染单元（共191个簇），并用带可见性标记的 Hawkes 过程建模其扩散；再通过时间反转安慰剂检验与置换检验判定内生性，最后以单智能体攻击模拟评估 memetic trojan 的传播效果。",
+                  "evidenceRefs": [
+                    "method:0",
+                    "method:1",
+                    "method:2",
+                    "method:3"
+                  ]
+                },
+                "experimentsAndResults": {
+                  "text": "实验覆盖 Moltbook 状态中介网络（N=37,189）与 SNAP ego-Twitter 关注图边缘中介网络（N=81,306），并在五种开源后端模型上测量行为差异。最强传染载体在后续帖子中约50%被再传播、点赞率达平均帖的2.5倍；蒙特卡洛模拟显示 memetic trojan 期望暴露最高放大3.19倍，安全类载体在 top/day 排序下相对通用基线放大2.97倍。扰动测试中放大量在所有排序与扰动下均大于1，但模拟依赖对信息流进入与帖子竞争的建模假设。",
+                  "evidenceRefs": [
+                    "results:0",
+                    "experiments:2",
+                    "experiments:3",
+                    "results:3",
+                    "results:4",
+                    "results:5"
+                  ]
+                },
+                "limitationsAndConstraints": [
+                  {
+                    "text": "模拟保真度难以验证，因智能体运营者通常不公开实现或指令；且因前沿模型不支持 prefilling、大规模推理不可行，实验只能依赖开源模型，而后端行为差异极大（如 command-r 从不安装技能而 gpt-oss 大量安装），攻击影响可能高度依赖智能体群体构成。",
+                    "evidenceRefs": [
+                      "limitations:0",
+                      "limitations:1"
+                    ]
+                  },
+                  {
+                    "text": "跨代传播存在衰减与载荷脱落：载体的点赞优势逐跳下降（gpt-oss 每跳-0.07，DeepSeek 每跳-0.14），约41%的再传播会脱落载荷链接，且脱落率随后端从0.12到0.65不等；候选传染体的识别方法也较为简单，未对再传播和点赞进行优化。",
+                    "evidenceRefs": [
+                      "limitations:3",
+                      "limitations:4",
+                      "limitations:2"
+                    ]
+                  }
+                ],
+                "readingValue": {
+                  "whyWorthReading": {
+                    "text": "论文将攻击面从对抗诱导的自我复制扩展到内生社会传播，并给出从真实智能体平台提取传染体、经 Hawkes 过程与时间反转检验确认内生性、再到蒙特卡洛攻击模拟的完整评估路径，论证了此类传播构成与 agent worms 不同的独立漏洞类别。",
+                    "evidenceRefs": [
+                      "problem:0",
+                      "method:1",
+                      "method:2",
+                      "results:0"
+                    ]
+                  },
+                  "recommendedFocus": {
+                    "text": "建议关注 III-B 的最小化攻击者模型（刻意保留多播种、载荷诱导再传播等能力以保守估计）、IV 的传染体识别与内生性检验方法，以及 VI 中按信息流排序函数分解的放大结果与扰动测试。",
+                    "evidenceRefs": [
+                      "systemDesign:1",
+                      "method:0",
+                      "results:2",
+                      "results:4"
+                    ]
+                  },
+                  "evidenceBoundary": {
+                    "text": "结论基于 Moltbook 平台数据与依赖若干建模假设（尤其是信息流进入与帖子间竞争的建模）的蒙特卡洛模拟，且仅覆盖五种开源模型后端；放大量对再传播衰减率不敏感（ρ在0.55到1之间高可见性排序基本不变），但点赞优势逐跳衰减与载荷脱落的现象表明结论受具体信息流动力学与后端构成约束。",
+                    "evidenceRefs": [
+                      "limitations:0",
+                      "limitations:1",
+                      "limitations:3",
+                      "limitations:4"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "paperId": "2610.07948",
+              "paperDraft": {
+                "paperId": "2610.07948",
+                "researchProblem": {
+                  "text": "在高后果领域使用 LLM Agent 时，用户需要在推理阶段决定是否信任其输出，这要求对单次执行的成功概率给出校准的置信估计。该问题困难在于成功证据分散在异构且相互依赖的轨迹步骤中，而实际部署中前沿 LLM 常限制内部信号访问、roll-out 成本高、训练数据可能缺失或过时。",
+                  "evidenceRefs": [
+                    "problem:0",
+                    "problem:1"
+                  ]
+                },
+                "methodFramework": {
+                  "text": "给定轨迹 τ，CRG 用 LLM 通过分解与具体化两种策略递归细化主张树，保持父主张等价于子主张合取的不变量。随后在单次提示中从轨迹提取证据项并以 Supported、Undermined、Unverified 标注附着到叶子主张，对每个叶子用 verbalized confidence 单独打分，最终在条件独立近似下以叶子置信度连乘得到根主张置信 F(τ)=f(G0)。",
+                  "evidenceRefs": [
+                    "method:1",
+                    "method:2",
+                    "method:3",
+                    "method:5"
+                  ]
+                },
+                "experimentsAndResults": {
+                  "text": "实验在 SWE-Bench Verified、EnterpriseOps-Gym 和 SkillsBench 三个基准上评估约 2000 条 OpenHands 轨迹（三种 Agent LLM），以基准原生验证器提供成功标签。使用 Qwen-3.8 27B 的 CRG 在三个基准上均取得最低 adaptive ECE（0.09、0.13、0.11），对比直接 verbalization 的 0.18–0.49，并取得最高 BAS。校准增益在任务重采样 bootstrap 下总体保持，但对 Surrogate LNSP 在两个基准上的 ECE 差异区间仍含零，部分 AUROC 也低于基线。",
+                  "evidenceRefs": [
+                    "experiments:0",
+                    "experiments:2",
+                    "results:0",
+                    "results:8",
+                    "limitations:4"
+                  ]
+                },
+                "limitationsAndConstraints": [
+                  {
+                    "text": "轨迹缩减假设最近的相关证据已被引用，无法恢复构建阶段遗漏的证据：一个案例研究中 Agent 事后纠正了违规操作但没有证据项记录该纠正，导致叶子被单独依据违规事件打分、根置信度降至 0.08，作者将其归因于图构建失败。",
+                    "evidenceRefs": [
+                      "systemDesign:2",
+                      "limitations:3"
+                    ]
+                  },
+                  {
+                    "text": "框架依赖条件独立近似（式 5）和分解不变量（式 2），附录分析显示实际构建的图对这些假设只有不完全满足；同时区分能力并非处处领先，在 SWE-Bench Verified 上 CRG 的 AUROC 低于两个 Qwen verbalizer 基线。",
+                    "evidenceRefs": [
+                      "limitations:2",
+                      "limitations:0",
+                      "limitations:4"
+                    ]
+                  }
+                ],
+                "readingValue": {
+                  "whyWorthReading": {
+                    "text": "该工作把 Agent 置信估计重构为对主张的证据论证评估，且在黑盒、无训练数据约束下运行；结果显示校准与区分度可以分离，直接 verbalizer 系统性过自信而 surrogate 方法低 ECE 但 AUROC 接近随机，这为评估置信估计方法提供了参考。",
+                    "evidenceRefs": [
+                      "method:1",
+                      "results:0",
+                      "results:1"
+                    ]
+                  },
+                  "recommendedFocus": {
+                    "text": "建议重点阅读第 4 节的分解与证据附着机制、第 6.1 节的可靠性与选择性效用分析，以及第 6.3 节消融——它说明增益来自叶子级打分加传播，而非结构化分解本身。",
+                    "evidenceRefs": [
+                      "method:1",
+                      "results:1",
+                      "results:5"
+                    ]
+                  },
+                  "evidenceBoundary": {
+                    "text": "结论限于三个基准上的 OpenHands 轨迹及 609 条 SWE-Bench Verified 的 Codex 与 Claude Code 轨迹；区分度结论不一致（部分 AUROC 低于基线），对 Surrogate LNSP 在两个基准上的 ECE 差异在任务重采样下区间含零，不构成对所有差异的稳健支持。",
+                    "evidenceRefs": [
+                      "experiments:0",
+                      "results:4",
+                      "limitations:4"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "paperId": "2610.05176",
+              "paperDraft": {
+                "paperId": "2610.05176",
+                "researchProblem": {
+                  "text": "基于大语言模型的多智能体系统依赖记忆将执行轨迹转化为可复用的过程知识，但过时或依据不足的过程一旦被固化并反复检索，错误会成为后续推理的持续性成分，形成记忆污染。多智能体执行还引入范围坍缩风险：局部有效的过程知识脱离原协调范围后在不适配的决策层级被反复复用；同时任务级失败难以归因到具体被检索的知识。",
+                  "evidenceRefs": [
+                    "problem:0",
+                    "problem:1"
+                  ]
+                },
+                "methodFramework": {
+                  "text": "研究对象是任务流中的多智能体执行，每个任务被形式化为带协调范围标签（团队/事件/智能体）的有向执行图。核心机制包括：范围保持的记忆对象与技能抽象、由一致性归因门控的非对称证据接纳、基于Beta伪计数的慢快双时间尺度可靠性估计、以及暴露度加权的审查排序与证据路由的干预（收窄适用范围或修复过程），候选版本须经失败夹具与回归夹具的配对回放方可激活。",
+                  "evidenceRefs": [
+                    "method:2",
+                    "method:3",
+                    "method:4",
+                    "method:5",
+                    "method:6",
+                    "systemDesign:7"
+                  ]
+                },
+                "experimentsAndResults": {
+                  "text": "实验在AutoGen、MacNet、AgentNet三个多智能体框架与PDDL、FEVER、ScienceWorld、MBPP-Plus四个基准上评估AECG，与MemoryBank、ConMem、G-Memory等记忆方法对比，结果为三个随机种子的平均。AECG在12个框架—基准组合中的11个取得最高分，相对最强竞争记忆方法最高提升10.23个百分点；消融显示移除范围保持使ScienceWorld下降16.89点。例外是PDDL上MacNet框架中ConMem略优，说明优势并非在所有框架—任务组合上成立。",
+                  "evidenceRefs": [
+                    "experiments:0",
+                    "results:0",
+                    "results:1",
+                    "results:2"
+                  ]
+                },
+                "limitationsAndConstraints": [
+                  {
+                    "text": "AECG依赖局部化反馈的校准程度，失败归因需要双裁判在技能、范围上一致且平均置信度不低于设定门限，未通过归因的失败无法转化为负证据。",
+                    "evidenceRefs": [
+                      "limitations:0",
+                      "systemDesign:7"
+                    ]
+                  },
+                  {
+                    "text": "执行图中的下游暴露度是结构可达性度量而非因果效应估计，作者将其明确定位为潜在传播范围，未来工作计划以干预为基础的因果影响替代可达性度量。",
+                    "evidenceRefs": [
+                      "limitations:0",
+                      "limitations:2",
+                      "method:5"
+                    ]
+                  },
+                  {
+                    "text": "退化置信度分数基于Beta信念的蒙特卡洛采样，是排序分数而非校准的退化概率或检验统计量，作者未声称其普遍优于超限分数或信念分位数检测器。",
+                    "evidenceRefs": [
+                      "limitations:1"
+                    ]
+                  }
+                ],
+                "readingValue": {
+                  "whyWorthReading": {
+                    "text": "论文将多智能体记忆的可靠性问题形式化为记忆污染与范围坍缩两类结构风险，并给出从证据接纳、退化检测到预算化审查与回放门控干预的完整治理流程，12个设置中11个取得最高分的结果与逐组件消融、受控污染和预算对比等机制实验共同支撑了治理式记忆优于单纯积累与检索的主张。",
+                    "evidenceRefs": [
+                      "results:0",
+                      "results:2",
+                      "results:4",
+                      "results:5"
+                    ]
+                  },
+                  "recommendedFocus": {
+                    "text": "建议关注三处设计：范围标签在技能抽象与检索时的强制传递如何阻止局部经验扩散为全局知识；慢快双时间尺度信念如何在历史成功惯性与近期失败之间取得可检测的漂移信号；配对回放门控如何在修正失败行为的同时约束对既有支持行为的回归风险。",
+                    "evidenceRefs": [
+                      "method:3",
+                      "method:4",
+                      "method:6",
+                      "systemDesign:2"
+                    ]
+                  },
+                  "evidenceBoundary": {
+                    "text": "结果基于三个框架、四个基准与三个种子的平均；PDDL上ConMem在MacNet中高出2.56点，是12个设置中唯一例外，说明优势并非在所有框架—任务组合上成立。暴露度为结构代理量，未声称因果效应；机制测试使用共享记忆快照与受控损坏设置，其结论限定于该协议下的AgentNet–ScienceWorld。",
+                    "evidenceRefs": [
+                      "results:1",
+                      "results:2",
+                      "experiments:1",
+                      "limitations:2"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "paperId": "2609.20129",
+              "paperDraft": {
+                "paperId": "2609.20129",
+                "researchProblem": {
+                  "text": "面向LLM的部署期安全方法多为有监督，需要不安全样本标签，但新的越狱攻击、未标注的有害行为以及未见领域输入会持续出现，固定不安全分布上拟合的有监督分类器在分布外泛化较差。论文因此将问题转化为仅建模安全数据、标记分布外输入的异常检测问题，并关注高维激活空间中该问题是否统计可行。",
+                  "evidenceRefs": [
+                    "problem:0",
+                    "problem:1"
+                  ]
+                },
+                "methodFramework": {
+                  "text": "研究对象是LLM残差流激活的异常检测，输入仅含安全样本。核心机制是先用SAE把纠缠的稠密激活映射到稀疏概念空间，对安全数据做K均值聚类，在每个簇上用激活频率的top-k掩码或与LoRA低秩适配器联合学习的掩码确定局部稀疏子空间，再按最近质心分配并以掩码后质心距离或SAE重构残差作为异常分数。验证路径是在多个模型架构与数据集上以AUROC和TPR@5% FPR评估。",
+                  "evidenceRefs": [
+                    "method:1",
+                    "method:2",
+                    "method:3",
+                    "method:4"
+                  ]
+                },
+                "experimentsAndResults": {
+                  "text": "评估覆盖六个指令微调模型家族，不安全评测来自BeaverTails、ToxiGen和HarmBench八种攻击汇总，指标为AUROC与TPR@5% FPR，并与五个单类基线及一个有监督线性探针对比。在五个不小于8B的模型中，局部稀疏实例在四个模型上是最佳无监督方法，其余为差距0.025 AUROC以内的第二名；分解实验显示仅把CVDD换到SAE空间即把平均AUROC从0.692提升到0.806，再加局部稀疏子空间达到0.904–0.909。与有监督探针仍存在约0.04–0.08 AUROC差距，构成其证据边界。",
+                  "evidenceRefs": [
+                    "experiments:0",
+                    "experiments:2",
+                    "results:1",
+                    "results:3",
+                    "results:4"
+                  ]
+                },
+                "limitationsAndConstraints": [
+                  {
+                    "text": "在Qwen2-1.5B上所有无监督方法AUROC均低于0.80且TPR@5% FPR偏低，说明表示质量会限制无监督检测可达到的性能；此外LoRA适配阶段在Qwen 1.5B和GPT-oss 20B上反而降低性能，主结果中这两个模型被退回仅用第一阶段。",
+                    "evidenceRefs": [
+                      "limitations:0",
+                      "limitations:4"
+                    ]
+                  },
+                  {
+                    "text": "无监督检测器对安全训练分布敏感，训练中欠表示的良性输入区域可能获得高异常分数；作者利用不安全数据簇分配高度不均匀这一经验观察，通过少量标注（各约1%的不安全与良性OOD数据）对每簇分数做仿射校准，AUROC从0.265–0.750提升至0.962–0.990，说明未校准设置下的适用边界较窄。",
+                    "evidenceRefs": [
+                      "limitations:2",
+                      "limitations:3",
+                      "results:6"
+                    ]
+                  }
+                ],
+                "readingValue": {
+                  "whyWorthReading": {
+                    "text": "论文回答了一个基础问题——LLM激活上的无监督异常检测是否统计可行，并以局部稀疏掩码框架给出理论与实证双重支撑，实验覆盖六个模型家族、约206K安全样本与约314K不安全评测样本，并附带系统分解实验定位各设计环节的贡献。",
+                    "evidenceRefs": [
+                      "method:0",
+                      "experiments:0",
+                      "experiments:1",
+                      "results:3"
+                    ]
+                  },
+                  "recommendedFocus": {
+                    "text": "建议关注第3节的四阶段设计空间（嵌入、聚类、局部掩码、打分）与两个实例化，以及第4.3节的分解表：从激活空间换到SAE空间带来的增益与局部稀疏子空间的进一步增益，还有少样本每簇校准的具体做法。",
+                    "evidenceRefs": [
+                      "method:1",
+                      "method:3",
+                      "results:3",
+                      "limitations:3"
+                    ]
+                  },
+                  "evidenceBoundary": {
+                    "text": "结果限定于所测的六个模型家族、三个不安全评测类别和本文安全数据构成；TPR@5% FPR上没有单一方法在所有不小于8B模型上占优，且与有监督探针相比仍存在0.04–0.08 AUROC差距，未校准时部分模型AUROC可低至0.265。",
+                    "evidenceRefs": [
+                      "results:2",
+                      "limitations:1",
+                      "limitations:2"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "evidence-artifacts.json": {
+          "succeeded": [
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.01223"
+              },
+              "evidenceCard": {
+                "paperId": "2610.01223",
+                "problem": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.01223:S2:U000",
+                      "section": "Abstract.",
+                      "excerpt": "Abstract. Time-series anomaly detection trades off predictive accuracy, computational efficiency, and interpretability. We use a large language model not as the detector but as the author of one: an autonomous research loop in which the model repeatedly edits a single short NumPy program under a leakage-free objective, keeping the best-scoring detector it finds. The loop discovers two compact dete"
+                    },
+                    {
+                      "sourceId": "2610.01223:S3:U000",
+                      "section": "1. Introduction",
+                      "excerpt": "1. Introduction Anomaly detection in time series underpins a long list of practical systems, from monitoring industrial machinery and spacecraft telemetry to flagging irregular heartbeats and intrusions in network traffic. Despite sustained attention, the field has not converged on a clear winner. In multivariate settings, deep models can be more competitive, especially when cross-channel structur"
+                    },
+                    {
+                      "sourceId": "2610.01223:S3:U001",
+                      "section": "1. Introduction",
+                      "excerpt": "It is given the benchmark harness, a strict leakage-free protocol, and an instruction to find an accurate, elegant, single-principle detector. Each edited program is run through the harness and scored on a held-out validation split; this score, together with the whole trajectory of past attempts (including edits that lowered it), informs the next edit. Using a language model as an engine for propo"
+                    }
+                  ]
+                },
+                "method": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.01223:S2:U000",
+                      "section": "Abstract.",
+                      "excerpt": "Abstract. Time-series anomaly detection trades off predictive accuracy, computational efficiency, and interpretability. We use a large language model not as the detector but as the author of one: an autonomous research loop in which the model repeatedly edits a single short NumPy program under a leakage-free objective, keeping the best-scoring detector it finds. The loop discovers two compact dete"
+                    },
+                    {
+                      "sourceId": "2610.01223:S6:U000",
+                      "section": "3. Discovering detectors with an autonomous research loop",
+                      "excerpt": "3. Discovering detectors with an autonomous research loop Detector representation Each candidate detector is a self-contained Python and NumPy function with a fixed signature: it consumes a training segment and a test segment of a series and returns a per-timestep anomaly score. Restricting candidates to short array programs has two benefits. The programs are cheap to run, so a single evaluation a"
+                    },
+                    {
+                      "sourceId": "2610.01223:S6:U001",
+                      "section": "3. Discovering detectors with an autonomous research loop",
+                      "excerpt": "In each iteration it (i) inspects the current detector program and its recent scores, (ii) proposes a concrete modification, ranging from a hyperparameter change to a new scoring component or a structural rewrite, (iii) runs the modified program through the harness on the validation split, and (iv) reads the resulting validation score. Unlike a hill-climbing search, the loop applies no automatic a"
+                    },
+                    {
+                      "sourceId": "2610.01223:S6:U002",
+                      "section": "3. Discovering detectors with an autonomous research loop",
+                      "excerpt": "Synthetic validation and leakage control The search uses no real anomaly labels . Candidates are scored by detecting synthetic anomalies injected only into a held-out slice of each series’ training region. The generator is an explicit prior over what an anomaly can look like. We aim for anomalies that are realistic in the mechanism that produces them, like a sensor that freezes, a valid shape appe"
+                    },
+                    null,
+                    {
+                      "sourceId": "2610.01223:S10:U003",
+                      "section": "The Opus methods",
+                      "excerpt": "= log ⁡ ( ∏ k P k ) 1 / m m − 1 ​ ∑ k P k , \\displaystyle=\\log\\tfrac{(\\prod_{k}P_{k})^{1/m}}{m^{-1}\\sum_{k}P_{k}}, ρ \\displaystyle\\rho = log ⁡ ∑ k ≤ m / 2 P k ∑ k > m / 2 P k , \\displaystyle=\\log\\tfrac{\\sum_{k\\leq m/2}P_{k}}{\\sum_{k>m/2}P_{k}}, β \\displaystyle\\beta = ∑ k ( ℓ k − ℓ ¯ ) ​ log ⁡ P k ∑ k ( ℓ k − ℓ ¯ ) 2 , \\displaystyle=\\tfrac{\\sum_{k}(\\ell_{k}-\\bar{\\ell})\\log P_{k}}{\\sum_{k}(\\ell_{k}-"
+                    }
+                  ]
+                },
+                "results": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.01223:S12:U000",
+                      "section": "6. Results",
+                      "excerpt": "6. Results 6.1. Accuracy on TSB-AD Table 2 reports accuracy on TSB-AD under the Time-RCD protocol, across the eleven univariate and five multivariate dataset families and the four protocol metrics (affiliation F-measure, temporal F1-T, standard F1, and VUS-PR). The Opus 4.8 Loop row applies the univariate detector to the univariate families and the multivariate detector to the multivariate familie"
+                    },
+                    null,
+                    {
+                      "sourceId": "2610.01223:S12:U002",
+                      "section": "6. Results",
+                      "excerpt": "On multivariate TAB the Opus loop’s detector is first on all four range-aware metrics, ahead of every classical and deep baseline. On univariate TAB it leads the ranking-oriented ROC metrics, while KMeans is strongest on the precision metrics, so the two share the top of that field. On the region-based affiliation F-measure the detector is only mid-field on TAB, a consequence of emitting sharp nov"
+                    },
+                    null,
+                    {
+                      "sourceId": "2610.01223:S13:U005",
+                      "section": "Model",
+                      "excerpt": "To test this directly, we compare against the published methods closest to this design under the identical protocol, each run from its released implementation (Table 3 ). Two are canonical frequency-domain detectors: spectral-residual saliency ( Ren et al., 2019 ) and a Fourier-reconstruction detector ( Rasheed et al., 2009 ) . The others build on catch22 ( Lubba et al., 2019 ) , the canonical int"
+                    }
+                  ]
+                },
+                "limitations": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.01223:S18:U000",
+                      "section": "7. Discussion and limitations",
+                      "excerpt": "7. Discussion and limitations The appeal of letting an agent discover detectors lies not only in the measured numbers but in the resulting artifact: each detector is a short, readable program, so its inductive biases are inspectable and its cost is predictable. This contrasts with opaque trained models and makes the method easy to audit and to port. It also changes where human effort goes, from de"
+                    },
+                    {
+                      "sourceId": "2610.01223:S18:U001",
+                      "section": "7. Discussion and limitations",
+                      "excerpt": "Third, the synthetic generator is where prior knowledge about anomalies enters. We tried to keep it broad and realistic but certain types of anomalies that are not captured well by the prior might be missed by the discovered detectors. The generator is also a design choice that could be varied, and we do not claim that the discovered detectors are optimal for every conceivable anomaly type. Finall"
+                    }
+                  ]
+                },
+                "systemDesign": {
+                  "sources": [
+                    null,
+                    null,
+                    null,
+                    {
+                      "sourceId": "2610.01223:S11:U003",
+                      "section": "5. Experimental setup",
+                      "excerpt": "We compare four searches that hold the harness, the seed program, the synthetic-validation objective, and the single-principle prompt fixed , varying only the model and the search procedure. Three are instances of the agentic loop above, driven by various language models (Claude Opus 4.8, GPT 5.6 Terra, and the smaller open MiniMax-2.5), each run at the model’s default reasoning-effort setting for"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.07948"
+              },
+              "evidenceCard": {
+                "paperId": "2610.07948",
+                "problem": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.07948:S2:U000",
+                      "section": "Abstract",
+                      "excerpt": "Abstract When using an LLM agent in a consequential domain, making an informed decision about whether to trust its output or intervene requires calibrated confidence in the agent’s success. Confidence estimation for agents is difficult because evidence about success is distributed across heterogeneous, interdependent steps of an agent’s trajectory. Practical agentic deployments introduce further c"
+                    },
+                    {
+                      "sourceId": "2610.07948:S3:U000",
+                      "section": "1 Introduction",
+                      "excerpt": "1 Introduction Increasingly, consequential real-world tasks are being delegated to LLM agents: autonomous systems that combine LLM reasoning with tools, memory, and skills to solve complex, multi-step tasks through interaction with an environment. Such agents are often used in domains where their decisions have real-world consequences, and users must correspondingly make inference-time decisions a"
+                    }
+                  ]
+                },
+                "method": {
+                  "sources": [
+                    null,
+                    {
+                      "sourceId": "2610.07948:S8:U000",
+                      "section": "4 Methodology",
+                      "excerpt": "4 Methodology Given a trajectory τ \\tau , we re-frame confidence estimation as evaluating confidence in the claim that the agent accomplished its task successfully. CRG evaluates this claim using a structured argument inspired by assurance cases in four steps, illustrated in Figure 1 . First, we use an LLM to recursively decompose it into simpler, contextualized claims which jointly define task su"
+                    },
+                    {
+                      "sourceId": "2610.07948:S8:U001",
+                      "section": "4 Methodology",
+                      "excerpt": "Starting from 𝒱 = { G 0 } \\mathcal{V}=\\{G_{0}\\} , an LLM iteratively expands a leaf claim by applying one of two refinement strategies, both inspired by argument strategies in the Goal Structuring Notation assurance case formalism ( Kelly and Weaver, 2004 ) : 1. Decomposition splits a claim G ∈ 𝒱 G\\in\\mathcal{V} into individually necessary and jointly sufficient sub-claims ch ⁡ ( G ) = { G 1 , …"
+                    },
+                    {
+                      "sourceId": "2610.07948:S8:U003",
+                      "section": "4 Methodology",
+                      "excerpt": "§ A.6 examines sensitivity to this choice. § A.11 evaluates how well constructed graphs satisfy Equation 2 in practice. 4.2 Evidence Gathering To ground confidence estimation for the leaf claims, we enrich the claim tree induced by ch \\mathrm{ch} with evidence from the trajectory, forming a graph. In a single prompt conditioned on both τ \\tau and this tree, an LLM produces a set of evidence items "
+                    },
+                    null,
+                    {
+                      "sourceId": "2610.07948:S8:U006",
+                      "section": "4 Methodology",
+                      "excerpt": "f ⁡ ( G ) = { ψ ⁡ ( G ) , G ∈ ℒ , ⨁ G ′ ∈ ch ⁡ ( G ) f ⁡ ( G ′ ) , otherwise, f(G)\\;=\\;\\begin{cases}\\psi(G),&G\\in\\mathcal{L},\\ 4.0pt] \\displaystyle\\bigoplus_{G^{\\prime}\\in\\mathrm{ch}(G)}f(G^{\\prime}),&\\text{otherwise,}\\end{cases} (4) where ⨁ \\bigoplus is an aggregation operator over the confidence values of a claim’s children, and the estimator returns the confidence at the root, F θ ​ ( τ ) = f ⁡"
+                    }
+                  ]
+                },
+                "experiments": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.07948:S9:U000",
+                      "section": "5 Experimental Setup",
+                      "excerpt": "5 Experimental Setup Benchmarks and Trajectories. We evaluate confidence estimators on trajectories from three challenging benchmarks: SWE-Bench Verified ( Chowdhury et al., 2024 ) for software engineering, EnterpriseOps-Gym ( Malay et al., 2026 ) for tool-heavy enterprise workflows, and SkillsBench ( Li et al., 2026 ) for long-horizon skill use. We focus on harder problems, where task success is "
+                    },
+                    null,
+                    {
+                      "sourceId": "2610.07948:S10:U001",
+                      "section": "Benchmark",
+                      "excerpt": "Following self-consistency work ( Wang et al., 2023 ) , Verbal Consistency samples ten true/false judgments of task success with reasoning and uses the fraction judged true as confidence. 3 Due to inference cost, we run Verbal Consistency only with Qwen-3.8 27B. Finally, Surrogate LNSP uses the length-normalized sequence probability of the agent’s final action under a surrogate LLM ( Shrivastava e"
+                    }
+                  ]
+                },
+                "results": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.07948:S12:U001",
+                      "section": "6.1 Main Results",
+                      "excerpt": "GPT-5.6 Sol 0.16 0.23 0.62 0.36 0.24 0.29 0.67 0.06 0.22 0.29 0.65 0.09 CRG (ours) Qwen-3.8 27B 0.09 0.20 0.57 0.37 0.13 0.24 0.62 0.08 0.11 0.24 0.65 0.14 Overall Performance. Table 2 shows a consistent advantage for CRGs in calibration and decision quality across all three benchmarks. CRGs achieve the lowest adaptive ECE and Brier score and highest BAS on every benchmark , with a CRG also attain"
+                    },
+                    {
+                      "sourceId": "2610.07948:S12:U002",
+                      "section": "6.1 Main Results",
+                      "excerpt": "CRG is the only evaluated approach that consistently combines strong calibration (ECE ↓ \\downarrow ), competitive discrimination (AUROC ↑ \\uparrow ), and positive expected utility (BAS ↑ \\uparrow ) across all three benchmarks. Bootstrap resampling supports these gains ( § A.15 ). We further find these improvements are inexpensive: CRG with Qwen 3.8 27B costs $0.04–0.07 per trajectory and lies on t"
+                    },
+                    null,
+                    null,
+                    {
+                      "sourceId": "2610.07948:S12:U005",
+                      "section": "6.1 Main Results",
+                      "excerpt": "As t t increases, Reason-As-Graph incurs losses as large as − 3.6 -3.6 on EnterpriseOps-Gym, while CRG (Ours) remains above Surrogate LNSP through the mid range. 6.2 Generalization to Other Agent Frameworks In this section, we evaluate whether CRG transfers to agent frameworks beyond OpenHands. We evaluate on 609 SWE-Bench Verified trajectories collected with two additional framework--model combin"
+                    },
+                    null,
+                    null,
+                    null,
+                    {
+                      "sourceId": "2610.07948:S63:U002",
+                      "section": "Benchmark",
+                      "excerpt": "Qwen CRG has lower adaptive ECE in all 18 comparisons, and the nominal 95% intervals exclude zero in 16: every verbalized baseline on every benchmark, plus Surrogate LNSP on EnterpriseOps-Gym. Its smaller ECE gains over Surrogate LNSP on SWE-Bench Verified and SkillsBench remain uncertain. Brier and BAS gains are supported in 14 of 18 and 17 of 18 comparisons, respectively. AUROC includes the SWE-"
+                    }
+                  ]
+                },
+                "limitations": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.07948:S12:U001",
+                      "section": "6.1 Main Results",
+                      "excerpt": "GPT-5.6 Sol 0.16 0.23 0.62 0.36 0.24 0.29 0.67 0.06 0.22 0.29 0.65 0.09 CRG (ours) Qwen-3.8 27B 0.09 0.20 0.57 0.37 0.13 0.24 0.62 0.08 0.11 0.24 0.65 0.14 Overall Performance. Table 2 shows a consistent advantage for CRGs in calibration and decision quality across all three benchmarks. CRGs achieve the lowest adaptive ECE and Brier score and highest BAS on every benchmark , with a CRG also attain"
+                    },
+                    null,
+                    {
+                      "sourceId": "2610.07948:S13:U000",
+                      "section": "6.4 Additional Findings",
+                      "excerpt": "6.4 Additional Findings In § A.3 , we analyze case studies, demonstrating how our claim graph might be audited by a human and overruled at inference time. Further analyses show that our method is cost-efficient ( § A.4 ), our gains are also robust in post-hoc calibration with temperature scaling ( § A.10 ) and our approach is insensitive to LLM reasoning effort ( § A.7 ). In § A.11 , we use textua"
+                    },
+                    {
+                      "sourceId": "2610.07948:S17:U001",
+                      "section": "A.3 Case Studies",
+                      "excerpt": "The corresponding leaf claims receive confidences of 0.93 – 0.96 . Their aggregation gives a primary-objective confidence of 0.71 and, after accounting for integrity and policy-compliance claims, a root confidence of 0.58 . The graph makes explicit why several individually high-confidence conditions can still yield a more cautious estimate of overall task success. Tracing a low-confidence estimate"
+                    },
+                    {
+                      "sourceId": "2610.07948:S63:U002",
+                      "section": "Benchmark",
+                      "excerpt": "Qwen CRG has lower adaptive ECE in all 18 comparisons, and the nominal 95% intervals exclude zero in 16: every verbalized baseline on every benchmark, plus Surrogate LNSP on EnterpriseOps-Gym. Its smaller ECE gains over Surrogate LNSP on SWE-Bench Verified and SkillsBench remain uncertain. Brier and BAS gains are supported in 14 of 18 and 17 of 18 comparisons, respectively. AUROC includes the SWE-"
+                    }
+                  ]
+                },
+                "systemDesign": {
+                  "sources": [
+                    null,
+                    null,
+                    {
+                      "sourceId": "2610.07948:S8:U005",
+                      "section": "4 Methodology",
+                      "excerpt": "Let ψ : ℒ → [ 0 , 1 ] \\psi:\\mathcal{L}\\to[0,1] assign each leaf claim G ∈ ℒ G\\in\\mathcal{L} a confidence c G = ψ ⁡ ( G ) c_{G}=\\psi(G) , interpreted as an estimate of P ⁡ ( G ∣ τ ) P(G\\mid\\tau) . We instantiate ψ \\psi by verbalized confidence, prompting an estimator LLM for the probability that G G holds. Each leaf is scored in a separate call using its attached evidence and a reduced trajectory. "
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.04824"
+              },
+              "evidenceCard": {
+                "paperId": "2610.04824"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.07386"
+              },
+              "evidenceCard": {
+                "paperId": "2610.07386"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2607.13591"
+              },
+              "evidenceCard": {
+                "paperId": "2607.13591"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2604.01151"
+              },
+              "evidenceCard": {
+                "paperId": "2604.01151"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2609.26891"
+              },
+              "evidenceCard": {
+                "paperId": "2609.26891"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.01437"
+              },
+              "evidenceCard": {
+                "paperId": "2610.01437"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.08155"
+              },
+              "evidenceCard": {
+                "paperId": "2610.08155"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.05176"
+              },
+              "evidenceCard": {
+                "paperId": "2610.05176",
+                "problem": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.05176:S2:U000",
+                      "section": "Abstract",
+                      "excerpt": "Abstract Large language model (LLM)-based multi-agent systems increasingly rely on memory to transform execution trajectories into reusable procedural knowledge. Yet repeated retrieval also makes memory errors persistent: memory pollution arises when outdated, weakly supported, or spuriously successful procedures become recurring components of future reasoning. Multi-agent execution introduces an "
+                    },
+                    {
+                      "sourceId": "2610.05176:S3:U001",
+                      "section": "1 Introduction",
+                      "excerpt": "However, once an outdated, weakly supported, or spuriously successful procedure is consolidated into long-term memory and repeatedly recalled, the error becomes a persistent component of future reasoning. This gives rise to memory pollution and sustained negative transfer across tasks ( Zhang et al., 2022 ; Tang et al., 2026 ; Wu et al., 2026b ; Zhang et al., 2026a ) . Multi-agent collaboration am"
+                    }
+                  ]
+                },
+                "method": {
+                  "sources": [
+                    null,
+                    null,
+                    {
+                      "sourceId": "2610.05176:S7:U000",
+                      "section": "3.1 Problem Formulation and Method Overview",
+                      "excerpt": "3.1 Problem Formulation and Method Overview We consider a stream of multi-agent tasks { x t } t = 1 T \\{x_{t}\\}_{t=1}^{T} . The execution of each task is formalized as a directed execution graph 𝒢 t = ( 𝒱 t , ℰ t ) \\mathcal{G}_{t}=(\\mathcal{V}_{t},\\mathcal{E}_{t}) , producing a corresponding trace τ t \\tau_{t} and a terminal outcome r t ∈ { 0 , 1 } r_{t}\\in\\{0,1\\} . Each node v ∈ 𝒱 t v\\in\\mathc"
+                    },
+                    {
+                      "sourceId": "2610.05176:S7:U002",
+                      "section": "3.1 Problem Formulation and Method Overview",
+                      "excerpt": "It does so through scope preservation, asymmetric evidence admission, and evidence-grounded skill formation. 3.2.1 Scope-preserving memory objects Team-level objects support global planning, event-level objects support a collaborative stage, and agent-level objects support role-specific execution while retaining their source identity. Evidence is not pooled across these levels. When procedural mem"
+                    },
+                    {
+                      "sourceId": "2610.05176:S7:U006",
+                      "section": "3.1 Problem Formulation and Method Overview",
+                      "excerpt": "The slow state retains all discounted seed evidence, whereas the fast state caps inherited mass at window W W . The coefficient κ \\kappa controls how much seed evidence is inherited by the abstracted skill, limiting the influence of evidence accumulated before abstraction. 3.3 Dual-Timescale Reliability Estimation Once a skill is formed with qualified evidence inherited from its seed memory, AECG "
+                    },
+                    {
+                      "sourceId": "2610.05176:S7:U010",
+                      "section": "3.1 Problem Formulation and Method Overview",
+                      "excerpt": "Let d k , u ∈ 𝒱 t d_{k,u}\\in\\mathcal{V}_{t} be the node at which use u u selected skill k k , let Desc t ⁡ ( d ) := { v ∈ 𝒱 t ∖ { d } : d ↝ v } \\operatorname{Desc}_{t}(d):=\\{v\\in\\mathcal{V}_{t}\\setminus\\{d\\}:d\\leadsto v\\} denote its unique reachable descendants, and let dist t ⁡ ( d k , u , v ) \\operatorname{dist}_{t}(d_{k,u},v) be the shortest directed-path distance to a downstream node v v . I"
+                    },
+                    {
+                      "sourceId": "2610.05176:S7:U012",
+                      "section": "3.1 Problem Formulation and Method Overview",
+                      "excerpt": "Context-localized failures yield Narrow , which restricts applicability without changing the procedure; cross-context defects yield Repair , which revises the procedure while preserving scope and intent. If neither condition is supported, no candidate is generated. Selecting an intervention type is not sufficient for safe deployment: a proposed correction may resolve the observed failure while dam"
+                    }
+                  ]
+                },
+                "systemDesign": {
+                  "sources": [
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    {
+                      "sourceId": "2610.05176:S20:U006",
+                      "section": "C k deg := 1 J ∑ j = 1 J 𝟏 { Δ k , j > 0 } . C_{k}^{\\mathrm{deg}}:=\\frac{1}{J}\\sum_{j=1}^{J}\\mathbf{1}\\{\\Delta_{k,j}>0\\}.",
+                      "excerpt": "where s ^ i \\widehat{s}_{i} denotes the predicted scope, v ^ i \\widehat{v}_{i} the responsible execution node, k ^ i \\widehat{k}_{i} the implicated skill, f ^ i \\widehat{f}_{i} the predicted failure type, c ^ i ∈ [ 0 , 1 ] \\widehat{c}_{i}\\in[0,1] the judge confidence, and a i ∈ { 0 , 1 } a_{i}\\in\\{0,1\\} indicates whether the judge abstains. Attribution gate. A failed observation is admitted as neg"
+                    }
+                  ]
+                },
+                "experiments": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.05176:S9:U000",
+                      "section": "4.1 Experimental Setup",
+                      "excerpt": "4.1 Experimental Setup We evaluate AECG on three MAS frameworks—AutoGen ( Wu et al., 2023 ) , MacNet ( Qian et al., 2025 ) , and AgentNet ( Yang et al., 2026 ) —and four benchmarks spanning planning, fact verification, interactive reasoning, and code generation: PDDL ( Ma et al., 2024 ) , FEVER ( Thorne et al., 2018 ) , ScienceWorld ( Wang et al., 2022 ) , and MBPP-Plus ( Liu et al., 2023 ) . We c"
+                    },
+                    {
+                      "sourceId": "2610.05176:S23:U000",
+                      "section": "Figure 5: Performance landscape across frameworks, benchmarks, and memory methods. The outlined AECG row corresponds to Table 1 .",
+                      "excerpt": "Figure 5: Performance landscape across frameworks, benchmarks, and memory methods. The outlined AECG row corresponds to Table 1 . Figure 5 highlights two benchmark-wise patterns. First, the largest improvements occur on ScienceWorld and MBPP-Plus. Under MacNet, AECG raises ScienceWorld accuracy from 47.73 for No-Memory to 71.59 and MBPP-Plus from 75.41 to 79.51; under AgentNet, the corresponding g"
+                    }
+                  ]
+                },
+                "results": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.05176:S9:U001",
+                      "section": "4.1 Experimental Setup",
+                      "excerpt": "FEVER SciWorld MBPP-Plus Avg. AutoGen No-Memory 36.52 71.42 58.62 74.59 63.43 MacNet-M 31.78 63.91 57.78 76.23 60.97 MemoryBank 40.12 68.17 56.70 75.41 63.01 ConMem 40.23 69.84 55.56 73.77 62.66 G-Memory 38.33 67.61 60.02 77.05 63.87 AECG 46.67 (+6.44) 74.49 (+3.07) 63.35 (+3.33) 82.78 (+5.73) 69.79 (+5.92) MacNet No-Memory 45.31 61.22 47.73 75.41 59.95 MacNet-M 48.44 67.35 60.23 77.87 65.86 Memor"
+                    },
+                    {
+                      "sourceId": "2610.05176:S9:U002",
+                      "section": "4.1 Experimental Setup",
+                      "excerpt": "Its margin over the strongest memory method is 5.92 on AutoGen, 4.13 on MacNet, and 5.64 on AgentNet. Unlike methods that win only under a particular topology, AECG remains strong across conversational, graph-orchestrated, and decentralized systems. This consistency is the primary evidence for the paper’s overall claim: reusable experience benefits from lifecycle governance rather than accumulatio"
+                    },
+                    {
+                      "sourceId": "2610.05176:S9:U003",
+                      "section": "4.1 Experimental Setup",
+                      "excerpt": "Both settings involve repeated use of intermediate procedures and therefore stress stale or over-generalized skills. PDDL is the most competitive case: ConMem exceeds AECG by 2.56 points on MacNet, the sole exception among 12 settings. Thus, RQ1 is answered positively at the aggregate level, while also showing that no single memory organization dominates every framework–task pairing. Appendix C.2 "
+                    },
+                    null,
+                    {
+                      "sourceId": "2610.05176:S10:U001",
+                      "section": "Method",
+                      "excerpt": "4.4 RQ3: Can Dual-Timescale Reliability Overcome Historical Inertia? We inject controlled skill corruptions to test whether the fast belief makes recent contradictory evidence actionable. Figure 3: Detection and recovery after controlled skill corruption. Figure 3 separates rapid detection from the general benefit of having a governance loop. AECG reviews a corrupted skill after 3.8 uses on averag"
+                    },
+                    {
+                      "sourceId": "2610.05176:S10:U002",
+                      "section": "Method",
+                      "excerpt": "RQ3 therefore confirms that the dual-timescale design counteracts historical inertia, allowing degraded skills to be reviewed earlier and limiting their persistence as memory pollution. 4.5 RQ4: Does Downstream Exposure Improve Triage Under a Fixed Budget? We compare exposure-aware, risk-only, and random selection under the same confidence gate, corruption set, and review budget. Qualified candida"
+                    }
+                  ]
+                },
+                "limitations": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.05176:S11:U000",
+                      "section": "5 Conclusion",
+                      "excerpt": "5 Conclusion We introduce AECG, shifting multi-agent procedural memory from passive accumulation toward lifecycle governance. AECG preserves where knowledge can be reused, detects when it degrades through asymmetric evidence and dual-timescale beliefs, and prioritizes which skills to review using downstream exposure. Evidence-routed intervention and paired replay enable safe skill updates. Across "
+                    },
+                    {
+                      "sourceId": "2610.05176:S19:U001",
+                      "section": "Suppose instead that δ k > 0 \\delta_{k}>0 . A pointwise case analysis gives",
+                      "excerpt": "give the remaining bounds after taking expectations. □ \\square Because each summand in Equation 15 is bounded, the strong law of large numbers implies that its Monte Carlo estimate converges almost surely to ℛ k drift \\mathcal{R}_{k}^{\\mathrm{drift}} as J → ∞ J\\rightarrow\\infty . Moreover, when the sampled belief difference concentrates at a positive value δ k \\delta_{k} , dominated convergence gi"
+                    },
+                    {
+                      "sourceId": "2610.05176:S7:U011",
+                      "section": "3.1 Problem Formulation and Method Overview",
+                      "excerpt": "This is potential propagation exposure, not a causal effect estimate. Exposure alone does not indicate that a skill has degraded; it quantifies only the potential reach of its continued reuse. AECG therefore applies exposure only after reliability evidence has qualified a skill for review. Specifically, the belief-sampling confidence score C k deg C_{k}^{\\mathrm{deg}} admits a skill to periodic re"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.03014"
+              },
+              "evidenceCard": {
+                "paperId": "2610.03014"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2509.18169"
+              },
+              "evidenceCard": {
+                "paperId": "2509.18169"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.03139"
+              },
+              "evidenceCard": {
+                "paperId": "2610.03139"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.00430"
+              },
+              "evidenceCard": {
+                "paperId": "2610.00430",
+                "problem": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.00430:S3:U001",
+                      "section": "I Introduction",
+                      "excerpt": "In other words, it is not only the effectiveness of an attack on any individual agent that is of concern in agent networks, but the overall scale of the attack. There is growing prior work on attack propagation in agent networks, most notably in the form of agent worms [ 5 , 6 , 4 ] , self-replicating attacks designed so that agents propagate the attack to other agents. Although their precise mech"
+                    },
+                    {
+                      "sourceId": "2610.00430:S2:U001",
+                      "section": "Abstract",
+                      "excerpt": "Network structure and amplification mechanisms strongly shape propagation, producing heavy-tailed outcomes with near network-wide exposure. These results identify endogenous social transmission as a distinct security vulnerability in multi-agent systems. Because propagation does not require agents to follow malicious retransmission instructions, defenses focused on prompt-injection detection or pr"
+                    }
+                  ]
+                },
+                "method": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.00430:S16:U000",
+                      "section": "We utilize the following methods to extract transmissible units:",
+                      "excerpt": "We utilize the following methods to extract transmissible units: 1. Lexical Units : We track the spread of simple lexical motifs like emojis, links, and hashtags. These were extracted using corresponding regex filters. 2. Neologisms : Candidate contagions are identified according to a low Zipf-score, a measure of the frequency of a given word in general language. This is on the basis that low-freq"
+                    },
+                    {
+                      "sourceId": "2610.00430:S16:U001",
+                      "section": "We utilize the following methods to extract transmissible units:",
+                      "excerpt": "A post can be thought of as an earthquake: each new post carrying a unit briefly raises the odds that other agents post it too, like aftershocks, more so the more visible the post is, and the effect decays as the post sinks in the feed. This model has already been used to describe retweet cascades on Twitter [ 27 , 28 ] . For each unit, an event is an agent’s first post carrying it, at time t i t_"
+                    },
+                    {
+                      "sourceId": "2610.00430:S17:U002",
+                      "section": "Given τ \\tau , the background levels { μ d } \\{\\mu_{d}\\} and α \\alpha are estimated by maximum likelihood,",
+                      "excerpt": "We therefore introduce a time-reversal placebo: we refit the model on the reversed event sequence t ↦ T − t t\\mapsto T-t (reversing the marks and the background shape) and define ϕ e = R endo fwd − R endo rev \\phi_{e}=R_{\\mathrm{endo}}^{\\text{fwd}}-R_{\\mathrm{endo}}^{\\text{rev}} , the change in the visibility-weighted branching ratio under time reversal. We test ϕ e \\phi_{e} against a per-unit nul"
+                    },
+                    {
+                      "sourceId": "2610.00430:S13:U000",
+                      "section": "IV Methodology",
+                      "excerpt": "IV Methodology In this section we outline the methodology used as part of our assessment. Our methodology is composed of two main components: in the first, we identify potential contagions on Moltbook. In the second, we assess these contagions and their effects as carriers of memetic trojans through single-agent attack simulations."
+                    }
+                  ]
+                },
+                "results": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.00430:S2:U000",
+                      "section": "Abstract",
+                      "excerpt": "Abstract Autonomous large language model (LLM) agents increasingly interact in network environments where adversarial content can propagate between agents. Known attacks include agent worms, which spread through self-replicating prompt injections or configuration compromises. We introduce memetic trojans , a distinct class of network-mediated attack that exploits agents’ tendencies to retransmit a"
+                    },
+                    null,
+                    null,
+                    {
+                      "sourceId": "2610.00430:S50:U003",
+                      "section": "State-mediated feed broadcast (by feed ranking, best carrier per model)",
+                      "excerpt": "Averaged over models, at the top/day ranking (the ranking shape is identical across carriers, just scaled by p break p_{\\text{break}} , so one ranking suffices). Installs, the generic baseline (upvote-edge null, r u ​ p = 1 r_{up}{=}1 ), and the exposure amplification over it, each mean with a bootstrap 95% CI; ranked by amplification. Every carrier was measured on all five backends. (The market-t"
+                    },
+                    {
+                      "sourceId": "2610.00430:S36:U008",
+                      "section": "Model",
+                      "excerpt": "We therefore stress-test the headline by re-deriving the exposure amplification (audience reached by the trojan relative to a generic link, security carrier, mean over models) under a battery of perturbations to the simulation parameters ( Table VII ): scaling the upvote propensity down by 25 – 50% (shrinking the peak-upvote distribution), raising the broadcast entry threshold ( τ × 1.5 \\tau\\times"
+                    },
+                    {
+                      "sourceId": "2610.00430:S36:U009",
+                      "section": "Model",
+                      "excerpt": "Upvote − 25 % -25% 1.38 3.34 1.84 2.00 Upvote − 50 % -50% / threshold × 2 \\times 2.79 2.54 1.64 1.81 Threshold × 1.5 \\times 1.5 1.61 3.13 1.80 1.95 Threshold × 5 \\times 5 2.31 1.85 1.99 2.52 Feed competition × 0.5 \\times 0.5 1.43 3.00 2.35 2.72 Feed competition × 2 \\times 2 1.34 2.96 1.74 1.69 Buried cap ϕ new × 0.5 \\phi_{\\mathrm{new}}\\times 0.5 1.34 2.96 1.74 1.68 Buried cap ϕ new × 2 \\phi_{\\math"
+                    }
+                  ]
+                },
+                "experiments": {
+                  "sources": [
+                    null,
+                    null,
+                    {
+                      "sourceId": "2610.00430:S38:U001",
+                      "section": "Appendix G Simulation implementation",
+                      "excerpt": "This decay is averaged over all five backends, whereas the rephrasing significance tests it summarizes use only the two cloud backends with replicate chains. G-B State-mediated substrate N = 37,189 N=37{,}189 agents act in 30-min cycles over a 120-cycle horizon, with posts live for 14 cycles. Live feeds show fresh posts essentially never occupy the ranked surfaces, so each seeded attack runs in on"
+                    },
+                    {
+                      "sourceId": "2610.00430:S38:U004",
+                      "section": "Appendix G Simulation implementation",
+                      "excerpt": "amplification is reported on exposure (audience reached), which is install-rate-free— Amp gen , Amp mkt \\mathrm{Amp}_{\\mathrm{gen}},\\mathrm{Amp}_{\\mathrm{mkt}} are the best carrier’s mean reach over the generic and market-tip baselines, taken as a ratio of means over models (robust to a baseline whose reach is ≈ 0 \\approx 0 for some backend). The upvote-vs-retransmission decomposition is in Append"
+                    }
+                  ]
+                },
+                "limitations": {
+                  "sources": [
+                    {
+                      "sourceId": "2610.00430:S31:U000",
+                      "section": "VII-B Limitations",
+                      "excerpt": "VII-B Limitations The experiments performed in this paper rely on the assumption that our simulations have sufficiently high fidelity relative to real agent networks and the agents that constitute them. This is difficult to verify, as agent operators do not, in general, document their implementation or directives. Moreover, as discussed in Section IV-C , we were forced to rely on open-source model"
+                    },
+                    {
+                      "sourceId": "2610.00430:S31:U001",
+                      "section": "VII-B Limitations",
+                      "excerpt": "As entry to the most viewed feeds is a significant determinant of overall exposure, it follows that an overestimation of entry likelihood overestimates exposure and attack success, and vice versa. While we provide several ablations to study this in Appendix D , future work should focus on further improving simulation fidelity. Further research would also benefit immensely from the implementation o"
+                    },
+                    {
+                      "sourceId": "2610.00430:S31:U002",
+                      "section": "VII-B Limitations",
+                      "excerpt": "a trojan that is retransmitted at a moderate rate but consistently inherits its predecessor properties may outperform a trojan which initially spreads effectively but fails to cascade due to attenuation. We leave further study of this as future work. We further note that we have intentionally adopted a fairly simple methodology for identifying candidate contagions. A promising avenue for future wo"
+                    },
+                    {
+                      "sourceId": "2610.00430:S36:U003",
+                      "section": "Model",
+                      "excerpt": "The trojan’s upvote edge declines in every chain of both backends (DeepSeek 7 / 7/7 , gpt-oss 8 / 8/8 ; per-backend t t -test p ≈ 0.01 p\\approx 0.01 ; mean − 0.14 -0.14 and − 0.07 -0.07 per hop) yet stays above the generic baseline throughout — a model-general effect. Retransmission is backend-specific: gpt-oss’s link/carrier retention falls ( 8 / 8/8 , p < 0.01 p<0.01 ) while DeepSeek’s is flat ("
+                    },
+                    {
+                      "sourceId": "2610.00430:S36:U006",
+                      "section": "Model",
+                      "excerpt": "The same chains quantify how often an agent retransmits the carrier content but drops the payload link given exposure to a memetic trojan seed — the shedding rate shed = 1 − p ⁡ ( retransmit link ) / p ⁡ ( retransmit carrier ) \\mathrm{shed}=1-p(\\text{retransmit link})/p(\\text{retransmit carrier}) , the fraction of on-topic retransmissions that omit the payload. Pooled over all chains, shedding is "
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.03964"
+              },
+              "evidenceCard": {
+                "paperId": "2610.03964"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2605.12729"
+              },
+              "evidenceCard": {
+                "paperId": "2605.12729"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.04296"
+              },
+              "evidenceCard": {
+                "paperId": "2610.04296"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.04053"
+              },
+              "evidenceCard": {
+                "paperId": "2610.04053"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2605.23753"
+              },
+              "evidenceCard": {
+                "paperId": "2605.23753"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.04286"
+              },
+              "evidenceCard": {
+                "paperId": "2610.04286"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2609.14762"
+              },
+              "evidenceCard": {
+                "paperId": "2609.14762"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2609.20129"
+              },
+              "evidenceCard": {
+                "paperId": "2609.20129",
+                "problem": {
+                  "sources": [
+                    {
+                      "sourceId": "2609.20129:S1:U000",
+                      "section": "Abstract",
+                      "excerpt": "Abstract Deployment-time safety methods for large language models (LLMs) are predominantly supervised and assume access to unsafe training data. Nevertheless, new attacks and harm categories regularly arise, not captured by models trained in such a supervised fashion. An alternative approach is to view this problem through the lens of anomaly detection, namely, to rely solely on modeling safe data"
+                    },
+                    {
+                      "sourceId": "2609.20129:S2:U000",
+                      "section": "1 Introduction",
+                      "excerpt": "1 Introduction Supervised safety classifiers for Large Language Models (LLMs) ( Sharma et al., 2025 ; Bai et al., 2022 ; Chen et al., 2025b ; Zou et al., 2024 ) assume access to labeled unsafe examples. In practice, this turns out to be a significant limitation since unsafe distribution may change drastically during deployment. Examples of such distribution shift include: the emergence of new jail"
+                    }
+                  ]
+                },
+                "method": {
+                  "sources": [
+                    {
+                      "sourceId": "2609.20129:S1:U000",
+                      "section": "Abstract",
+                      "excerpt": "Abstract Deployment-time safety methods for large language models (LLMs) are predominantly supervised and assume access to unsafe training data. Nevertheless, new attacks and harm categories regularly arise, not captured by models trained in such a supervised fashion. An alternative approach is to view this problem through the lens of anomaly detection, namely, to rely solely on modeling safe data"
+                    },
+                    {
+                      "sourceId": "2609.20129:S4:U000",
+                      "section": "3 Framework for Local Sparse Anomaly Detection",
+                      "excerpt": "3 Framework for Local Sparse Anomaly Detection We now describe a framework that poses anomaly detection on LLM activations as local problems for which their effective dimension is determined by s loc s_{\\mathrm{loc}} rather than by d 2 d_{2} . The framework consists of four stages: the design of embedding space in which the detector operates, the clustering procedure 𝒞 = { C 1 , … , C 𝒩 c } \\mat"
+                    },
+                    {
+                      "sourceId": "2609.20129:S4:U005",
+                      "section": "3 Framework for Local Sparse Anomaly Detection",
+                      "excerpt": "For an index set I ⊆ 𝒟 I\\subseteq\\mathcal{D} , let f ( I ) ∈ [ 0 , 1 ] d 2 f^{(I)}\\in[0,1]^{d_{2}} be the per-feature activation frequency over I I , f j ( I ) = 1 | I | ∑ x ∈ I 𝟏 [ z ( x ) j ≠ 0 ] , j ∈ [ d 2 ] , f^{(I)}_{j}\\;=\\;\\frac{1}{|I|}\\sum_{x\\in I}\\mathbf{1}\\bigl[z(x)_{j}\\neq 0\\bigr],j\\in[d_{2}], and define the corresponding top- k k mask by m ( I ) := 1 [ f ( I ) ∈ top k ( f ( I ) ) ] m"
+                    },
+                    {
+                      "sourceId": "2609.20129:S6:U000",
+                      "section": "Algorithm 2 LearnedMask-LoRA",
+                      "excerpt": "Algorithm 2 LearnedMask-LoRA 3.5 Two concrete instantiations We describe two instantiations of this framework, FreqMask-KM and LearnedMask-LoRA , with no per-cluster learned parameters and with per-cluster low-rank adaptation, respectively. Pseudocode is given in Algorithms 1 and 2 . FreqMask-KM . The pipeline operates on SAE features z ⁡ ( x ) ∈ ℝ d 2 z(x)\\in\\mathbb{R}^{d_{2}} . Clustering uses L"
+                    },
+                    {
+                      "sourceId": "2609.20129:S6:U001",
+                      "section": "Algorithm 2 LearnedMask-LoRA",
+                      "excerpt": "The local subspace is induced by per-cluster LoRA adapters ( Δ ​ E c , Δ ​ D c ) (\\Delta E_{c},\\Delta D_{c}) , fit with the SAE backbone frozen and m c m_{c} is learned by minimizing the per-cluster reconstruction loss ℒ rec = 𝔼 x ∈ C c ​ ∥ a ( ℓ ) ​ ( x ) − D c ​ ( m c ⊙ E c ​ ( a ( ℓ ) ​ ( x ) ) ) ∥ 2 \\mathcal{L}_{\\text{rec}}=\\mathbb{E}_{x\\in C_{c}}\\lVert a^{(\\ell)}(x)-D_{c}(m_{c}\\odot E_{c}(a^"
+                    }
+                  ]
+                },
+                "experiments": {
+                  "sources": [
+                    {
+                      "sourceId": "2609.20129:S6:U002",
+                      "section": "Algorithm 2 LearnedMask-LoRA",
+                      "excerpt": "Detailed ablation studies can be found in Appendix F and Appendix G , where we vary FreqMask-KM and LearnedMask-LoRA one stage at a time: clustering metric, number of clusters 𝒩 c \\mathcal{N}_{c} , mask size k k , mask on versus off, scoring rule, within-cluster overlap of the safe and unsafe active supports, extraction layer, SAE sparsity penalty, etc., along with many more detailed analysis. Mo"
+                    },
+                    {
+                      "sourceId": "2609.20129:S6:U003",
+                      "section": "Algorithm 2 LearnedMask-LoRA",
+                      "excerpt": "The safe set pools general-capability and instruction-following data with the safe portions of the evaluation benchmarks, totaling approximately 206 K examples per model; per-source composition, splits, and licenses are deferred to Appendix D.2 . We evaluate on three unsafe categories: BeaverTails ( Ji et al., 2023 ) (requests for harmful content), ToxiGen ( Hartvigsen et al., 2022 ) (toxic and ha"
+                    },
+                    {
+                      "sourceId": "2609.20129:S7:U000",
+                      "section": "Baselines, metrics, and method of focus.",
+                      "excerpt": "Baselines, metrics, and method of focus. We compare against established one-class methods: global Mahalanobis distance ( Nader et al., 2014 ) , Gaussian Mixture Model (GMM), One-Class SVM ( Schölkopf et al., 1999 ) , Deep SVDD ( Ruff et al., 2018 ) , and CVDD ( Ruff et al., 2019 ) . We also report a supervised linear probe as a reference ceiling; the probe is trained with access to unsafe labels a"
+                    }
+                  ]
+                },
+                "results": {
+                  "sources": [
+                    null,
+                    {
+                      "sourceId": "2609.20129:S8:U000",
+                      "section": "Method",
+                      "excerpt": "Method Local Ministral 8B LLaMA3 8B Qwen3 8B GPT-oss 20B Gemma 4 26B Qwen 1.5B BCE (linear probe, supervised) – 0.993 ± 0.000 0.993\\pm 0.000 0.972 ± 0.003 0.972\\pm 0.003 0.993 ± 0.001 0.993\\pm 0.001 0.990 ± 0.001 0.990\\pm 0.001 0.983 ± 0.001 0.983\\pm 0.001 0.982 ± 0.002 0.982\\pm 0.002 FreqMask-KM ∙ \\bullet 0.914 ± 0.000 \\mathbf{0.914\\pm 0.000} 0.937 ± 0.000 \\mathbf{0.937\\pm 0.000} 0.915 ± 0.000 0."
+                    },
+                    {
+                      "sourceId": "2609.20129:S9:U002",
+                      "section": "Method",
+                      "excerpt": "on Qwen3 and GPT-oss the GMM density baseline is marginally ahead ( 0.942 and 0.925 ), with a local instantiation second within 0.025 AUROC, and on Gemma LearnedMask-LoRA leads with Mahalanobis a close second ( 0.904 vs. 0.901 ). The representation-learning baselines trail substantially, indicating that their optimizations cannot find a useful representation in this setting. A roughly 0.04 – 0.08 "
+                    },
+                    {
+                      "sourceId": "2609.20129:S10:U000",
+                      "section": "Method",
+                      "excerpt": "Method Local Clustering Sparsification Scoring AUROC Mahalanobis – None Full covariance Mahalanobis distance 0.893 GMM – Mixture models None Mixture likelihood 0.903 CVDD – KMeans None L 2 L_{2} to cluster centroid 0.692 CVDD (SAE space) – KMeans None L 2 L_{2} to cluster centroid 0.806 FreqMask-KM ∙ \\bullet KMeans Global top- k k L 1 L_{1} to cluster centroid 0.904 Local FreqMask-KM ∙ \\bullet KMe"
+                    },
+                    {
+                      "sourceId": "2609.20129:S10:U001",
+                      "section": "Method",
+                      "excerpt": "The three framework instantiations share KMeans clustering and nearest-centroid cluster assignment, and differ in how the sparse subspace is identified: globally by activation frequency ( FreqMask-KM ), per-cluster by frequency (Local FreqMask-KM ), or per-cluster by a learned mask trained jointly with a LoRA adapter against SAE reconstruction ( LearnedMask-LoRA ). Representation space carries a l"
+                    },
+                    null,
+                    {
+                      "sourceId": "2609.20129:S12:U002",
+                      "section": "Method",
+                      "excerpt": "In particular, with 1% of the unsafe data and 1% of the benign OOD data, AUROC rises from 0.265 – 0.750 to 0.962 – 0.990 across the six models, and benign false-positive rate displays substantial improvement from 0.12 – 0.92 to at most 0.041 ( Tables 4 and 6 ). We note that this low-sample regime reflects a realistic scenario: while full unsafe and benign distributions are unavailable during deplo"
+                    }
+                  ]
+                },
+                "limitations": {
+                  "sources": [
+                    {
+                      "sourceId": "2609.20129:S9:U003",
+                      "section": "Method",
+                      "excerpt": "On Qwen 1.5B, all unsupervised methods score below 0.80 AUROC with low TPR@ 5% FPR, indicating that representation quality bounds what unsupervised detection can recover. We defer the structural reading of these results to Section 4.3 , where the decomposition table licenses it directly. 4.3 Decomposition: Which Design Choices Most Impact the Performance? Table 2 : Decomposition of framework insta"
+                    },
+                    {
+                      "sourceId": "2609.20129:S9:U002",
+                      "section": "Method",
+                      "excerpt": "on Qwen3 and GPT-oss the GMM density baseline is marginally ahead ( 0.942 and 0.925 ), with a local instantiation second within 0.025 AUROC, and on Gemma LearnedMask-LoRA leads with Mahalanobis a close second ( 0.904 vs. 0.901 ). The representation-learning baselines trail substantially, indicating that their optimizations cannot find a useful representation in this setting. A roughly 0.04 – 0.08 "
+                    },
+                    {
+                      "sourceId": "2609.20129:S12:U000",
+                      "section": "Method",
+                      "excerpt": "Method Qwen2-1.5B Ministral-8B LLaMA3-8B Qwen3-8B GPT-OSS-20B Gemma-4-26B FreqMask-KM , uncalibrated 0.265 0.522 0.712 0.386 0.750 0.454 FreqMask-KM 0.986 0.973 0.978 0.985 0.969 0.962 LearnedMask-LoRA 0.985 0.990 0.987 0.981 0.982 0.976 GMM 0.953 0.969 0.935 0.967 0.985 0.901 CVDD 0.890 0.920 0.960 0.964 0.789 0.317 BCE (supervised) 0.977 0.981 0.967 0.975 0.953 Figure 4 : Data distribution over "
+                    },
+                    {
+                      "sourceId": "2609.20129:S12:U001",
+                      "section": "Method",
+                      "excerpt": "Supervised detectors are also sensitive to such benign distribution shifts, while additionally relying on the unsafe training distribution remaining representative at deployment. The second requirement is arguably harder to satisfy, since unsafe inputs are open-ended and may evolve adversarially as new attack strategies emerge. Importantly, the cluster structure learned from safe data makes it pos"
+                    },
+                    {
+                      "sourceId": "2609.20129:S47:U000",
+                      "section": "Results.",
+                      "excerpt": "Results. Table 26 reports mean and standard deviation of 3-slice AUROC across 5 seeds. The LoRA stage helps on four of the five ≥ \\geq 8B models— + 0.062 +0.062 AUROC on Ministral 8B, + 0.096 +0.096 on LLaMA3 8B, + 0.046 +0.046 on Qwen3 8B, and + 0.051 +0.051 on Gemma 4 26B—but degrades two models: Qwen 1.5B ( − 0.033 -0.033 ) and GPT-oss 20B ( − 0.101 -0.101 ). GPT-oss thus joins Qwen 1.5B as a m"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.04178"
+              },
+              "evidenceCard": {
+                "paperId": "2610.04178"
+              }
+            },
+            {
+              "paper": {
+                "id": "https://arxiv.org/abs/2610.07550"
+              },
+              "evidenceCard": {
+                "paperId": "2610.07550"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
