@@ -57,6 +57,15 @@ test("batch planner keeps claim order, caps at four, and scopes papers", () => {
     planned.batches.map((batch) => batch.claimIds));
 });
 
+test("batch prompt reserves confirmed mismatch for direct contradiction of the same proposition", () => {
+  const prompt = JSON.parse(planFinalReportClaimBatches(makeFixture(1)).batches[0].prompt);
+  const rules = prompt.rules.join(" ");
+  assert.match(rules, /confirmed_mismatch.*同一.*具体.*直接相反/u);
+  assert.match(rules, /不同.*预测目标|不同.*结果指标/u);
+  assert.match(rules, /needs_review.*no_target_issue/u);
+  assert.doesNotMatch(rules, /2610\.37699|2610\.34357/u);
+});
+
 test("batch planner splits by actual serialized request size and keeps later claims", () => {
   const fixture = makeFixture(3);
   const single = planFinalReportClaimBatches({ ...fixture, inventory: {

@@ -29,11 +29,12 @@ const assess = (caseInfo, outcome, inventory) => {
   if (!listed) return "not_listed";
   const findings = outcome.candidateFindings.filter((finding) =>
     matchesCaseQuote(finding, caseInfo));
-  if (caseInfo.label === "clear_positive") return findings.some((finding) =>
-    finding.issueType === "mechanism_misgrouping"
-      && finding.level === "confirmed_mismatch"
-      && (!caseInfo.keyPaperId || finding.paperIds.includes(caseInfo.keyPaperId)))
-    ? "detected" : "not_detected";
+  if (caseInfo.label === "clear_positive") {
+    const relevant = findings.filter((finding) => finding.issueType === "mechanism_misgrouping"
+      && (!caseInfo.keyPaperId || finding.paperIds.includes(caseInfo.keyPaperId)));
+    if (relevant.some((finding) => finding.level === "confirmed_mismatch")) return "detected";
+    return relevant.length ? "needs_review" : "not_detected";
+  }
   if (caseInfo.label === "supported_negative") return findings.some((finding) =>
     finding.level === "confirmed_mismatch") ? "false_confirmed" : findings.length
       ? "warning" : "no_target_issue";
@@ -42,7 +43,8 @@ const assess = (caseInfo, outcome, inventory) => {
 
 export const runOfflineFinalReportClaimBatchComparison = async ({
   traceRoot = resolve(".cache", "weekly-report-traces"),
-  caseIds = FINAL_REPORT_CLAIM_BATCH_CASES.map(({ caseId }) => caseId),
+  caseIds = FINAL_REPORT_CLAIM_BATCH_CASES.filter((entry) => !entry.followupOnly)
+    .map(({ caseId }) => caseId),
   phase = "cost", rounds = 4, maxCalls,
   callModel, outputPath = defaultPath(phase)
 } = {}) => {
@@ -122,7 +124,7 @@ export const runOfflineFinalReportClaimBatchComparison = async ({
   const reports = [];
   for (const caseId of caseIds) {
     const caseInfo = FINAL_REPORT_CLAIM_BATCH_CASES.find((entry) => entry.caseId === caseId);
-    const loaded = await loadCase(traceRoot, caseId);
+    const loaded = await loadCase(traceRoot, caseInfo.sourceCaseId || caseId);
     const base = { caseId, traceId: caseInfo.traceId, label: caseInfo.label };
     if (loaded.status !== "ready") {
       reports.push({ ...base, status: "incomplete", reason: loaded.reason,

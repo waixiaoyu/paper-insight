@@ -40,6 +40,37 @@ const makeTrace = async () => {
   return { traceRoot, directory };
 };
 
+const makeIndependentSupportedTrace = async () => {
+  const traceRoot = await mkdtemp(join(tmpdir(), "claim-batch-supported-"));
+  const directory = join(traceRoot,
+    "weekly-report-trace-d243b3e4-34eb-4e2a-a8ee-5eb21af49ccb");
+  await mkdir(directory);
+  const ids = ["2610.18927", "2610.16067"];
+  const markdown = ["# 周报", "## 本周研究观察",
+    "- **观察 1｜评分需运行时验证校准**",
+    "  - 发现：两项研究均显示 Agent 的静态审计结果与基准评分不能直接等同于真实运行表现：一项记录成功率从 94.3% 修正为 65.5%；另一项分析静态技能缺陷的运行后果。",
+    "  - 适用边界：两篇研究都只在各自受控任务中验证。"].join("\n");
+  const selected = ids.map((id) => ({ paper: { id, title: `Paper ${id}` } }));
+  const succeeded = ids.map((paperId) => ({ paperId, paperDraft: { paperId,
+    researchProblem: field("研究评测可信度。"), methodFramework: field("比较静态检查与运行结果。"),
+    experimentsAndResults: field("运行验证显示差异。"),
+    limitationsAndConstraints: [field("仅在受控条件下成立。")],
+    readingValue: { whyWorthReading: field("帮助理解评测边界。"),
+      evidenceBoundary: field("不得外推其他基准。") }
+  } }));
+  const evidence = ids.map((paperId) => ({ paper: { id: paperId }, evidenceCard: {
+    paperId, method: { sources: [{ sourceId: `${paperId}:S1:U000`,
+      section: "Method", excerpt: `source ${paperId}` }] }
+  } }));
+  await Promise.all([
+    writeFile(join(directory, "assembled-report.json"), JSON.stringify({ markdown })),
+    writeFile(join(directory, "selection-artifacts.json"), JSON.stringify({ selected })),
+    writeFile(join(directory, "paper-drafts.json"), JSON.stringify({ succeeded })),
+    writeFile(join(directory, "evidence-artifacts.json"), JSON.stringify({ succeeded: evidence }))
+  ]);
+  return { traceRoot };
+};
+
 const cleanModel = async (prompt, options) => {
   const request = JSON.parse(prompt);
   if (options.role === "final_report_claim_inventory") return { unitId: request.unit.unitId,
@@ -124,6 +155,31 @@ test("all three versioned real Trace cases complete a fixed-response semantic ro
   assert.equal(result.reports.every((report) => report.rounds[0].experiment.status === "completed"), true);
 });
 
+test("an independent supported observation uses its own Trace without changing old labels", async () => {
+  const { traceRoot } = await makeIndependentSupportedTrace();
+  const targetQuote = "两项研究均显示 Agent 的静态审计结果与基准评分不能直接等同于真实运行表现";
+  const result = await runOfflineFinalReportClaimBatchComparison({ traceRoot,
+    caseIds: ["runtime_scoring_support_control"], phase: "semantic", rounds: 1,
+    outputPath: join(traceRoot, "independent-supported.json"),
+    callModel: async (prompt, options) => {
+      const request = JSON.parse(prompt);
+      if (options.role === "final_report_claim_inventory") return {
+        unitId: request.unit.unitId,
+        spans: request.spans.map((span) => ({ spanId: span.spanId,
+          claims: span.text.includes(targetQuote) ? [{ quote: targetQuote,
+            claimKind: "other_cross_paper", paperIds: ["2610.18927", "2610.16067"] }] : [],
+          noTargetReason: span.text.includes(targetQuote) ? "" : "该段没有目标跨论文断言。" }))
+      };
+      if (options.role === "final_report_claim_batch_evaluation") return { rows:
+        request.claims.map(({ claimId }) => ({ claimId, verdict: "no_target_issue", findings: [] })) };
+      return { unitId: request.unit.unitId, verdict: "no_target_issue", findings: [] };
+    } });
+  assert.equal(result.status, "completed");
+  assert.equal(result.reports[0].label, "supported_negative");
+  assert.equal(result.reports[0].rounds[0].experiment.inventoryCoverage, "listed");
+  assert.equal(result.reports[0].rounds[0].experiment.assessment, "no_target_issue");
+});
+
 test("an equivalent red-team sentence counts as the same supported misgrouping", async () => {
   const { traceRoot } = await restoreTraceSnapshot();
   const result = await runOfflineFinalReportClaimBatchComparison({ traceRoot,
@@ -184,6 +240,36 @@ test("a short overlapping phrase cannot prove the full red-team claim was checke
   assert.equal(experiment.status, "completed");
   assert.equal(experiment.inventoryCoverage, "not_listed");
   assert.equal(experiment.assessment, "not_listed");
+});
+
+test("a clear-positive review warning is not misreported as no detection", async () => {
+  const { traceRoot } = await restoreTraceSnapshot();
+  const targetQuote = "三者都把安全边界放在动作执行前的最后环节而非生成阶段";
+  const result = await runOfflineFinalReportClaimBatchComparison({ traceRoot,
+    phase: "semantic", rounds: 1, caseIds: ["red_team_misgrouped_as_gate"],
+    outputPath: join(traceRoot, "red-team-review-warning.json"),
+    callModel: async (prompt, options) => {
+      const request = JSON.parse(prompt);
+      if (options.role === "final_report_claim_inventory") return {
+        unitId: request.unit.unitId,
+        spans: request.spans.map((span) => ({ spanId: span.spanId,
+          claims: span.text.includes(targetQuote)
+            ? [{ quote: targetQuote, claimKind: "shared_mechanism",
+              paperIds: ["2610.34965", "2605.02697", "2610.38620"] }] : [],
+          noTargetReason: span.text.includes(targetQuote)
+            ? "" : "该段没有目标跨论文断言。" }))
+      };
+      if (options.role === "final_report_claim_batch_evaluation") return { rows:
+        request.claims.map(({ claimId }) => ({ claimId, verdict: "needs_review", findings: [{
+          issueType: "mechanism_misgrouping", level: "needs_review", quote: targetQuote,
+          paperIds: ["2610.34965"], evidenceIds: ["2610.34965:methodFramework"],
+          reason: "红队论文与执行前核验的机制不同，需要人工复核。",
+          suggestedEdit: "分开描述两类方法。"
+        }] })) };
+      return { unitId: request.unit.unitId, verdict: "no_target_issue", findings: [] };
+    } });
+  assert.equal(result.reports[0].rounds[0].experiment.status, "completed");
+  assert.equal(result.reports[0].rounds[0].experiment.assessment, "needs_review");
 });
 
 test("cost phase shares one inventory and uses fewer grouped calls", async () => {

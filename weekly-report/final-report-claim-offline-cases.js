@@ -12,5 +12,10 @@ export const FINAL_REPORT_CLAIM_BATCH_CASES = Object.freeze([
   Object.freeze({ caseId: "maturity_claim_from_two_domains",
     traceId: "weekly-report-trace-aa043006-d961-480f-8390-2646b3e97faa",
     targetQuote: "无标签异常检测趋成熟",
-    label: "borderline" })
+    label: "borderline" }),
+  Object.freeze({ caseId: "runtime_scoring_support_control",
+    sourceCaseId: "oracle_replay_result_control", followupOnly: true,
+    traceId: "weekly-report-trace-d243b3e4-34eb-4e2a-a8ee-5eb21af49ccb",
+    targetQuote: "两项研究均显示 Agent 的静态审计结果与基准评分不能直接等同于真实运行表现",
+    label: "supported_negative" })
 ]);
