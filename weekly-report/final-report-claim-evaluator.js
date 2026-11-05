@@ -120,6 +120,8 @@ const validateResponse = (raw, unit, input, evidenceIndex) => {
   } };
 };
 
+export const validateFinalReportClaimResponse = validateResponse;
+
 export const buildFinalReportClaimPrompt = ({ unit, input, evidenceIndex, repairReason = "" }) => JSON.stringify({
   task: repairReason ? "final_report_claim_response_repair" : "final_report_claim_evaluation",
   unit: { unitId: unit.unitId, section: unit.section, text: unit.text },

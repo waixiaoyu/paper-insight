@@ -4,7 +4,8 @@ import { buildFinalReportClaimEvidence } from "../weekly-report/final-report-cla
 import { extractFinalReportClaimUnits } from "../weekly-report/final-report-claim-units.js";
 import {
   buildFinalReportClaimPrompt,
-  evaluateFinalReportClaimUnits
+  evaluateFinalReportClaimUnits,
+  validateFinalReportClaimResponse
 } from "../weekly-report/final-report-claim-evaluator.js";
 
 const markdown = [
@@ -63,6 +64,26 @@ const finding = (overrides = {}) => ({
   ...overrides
 });
 const response = (unit, verdict, findings = []) => JSON.stringify({ unitId: unit.unitId, verdict, findings });
+
+test("shared claim validation keeps quote, paper, evidence, language, and number guards", () => {
+  const targetedUnit = { ...units[1], targetQuote: "两项研究均在执行前设置安全门。" };
+  assert.equal(validateFinalReportClaimResponse(
+    response(targetedUnit, "finding", [finding()]), targetedUnit, input, evidenceIndex
+  ).valid, true);
+  for (const [patch, fieldPath] of [
+    [{ quote: "仅在受控任务验证。" }, "findings[0].quote"],
+    [{ paperIds: ["2601.00001"] }, "findings[0].paperIds"],
+    [{ evidenceIds: ["unknown"] }, "findings[0].evidenceIds"],
+    [{ reason: "unsupported" }, "findings[0].reason"],
+    [{ suggestedEdit: "将 R²=0.75 改为 0.62。" }, "findings[0].suggestedEdit"]
+  ]) {
+    const checked = validateFinalReportClaimResponse(
+      response(targetedUnit, "finding", [finding(patch)]), targetedUnit, input, evidenceIndex
+    );
+    assert.equal(checked.valid, false);
+    assert.equal(checked.fieldPath, fieldPath);
+  }
+});
 
 test("claim evaluator preserves valid findings when a later unit fails", async () => {
   const seen = [];
