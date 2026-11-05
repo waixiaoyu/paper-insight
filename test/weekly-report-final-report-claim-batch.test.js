@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  evaluateBatchedFinalReportClaimUnit,
   planFinalReportClaimBatches,
   validateFinalReportClaimBatchResponse
 } from "../weekly-report/final-report-claim-batch.js";
@@ -149,4 +150,118 @@ test("sensitive batch input never becomes a model request", () => {
   assert.equal(planned.batches.length, 0);
   assert.equal(planned.claimResults[0].reason, "sensitive_input");
   assert.doesNotMatch(JSON.stringify(planned), /example-token/u);
+});
+
+test("batch evaluation repairs only the missing claim and preserves valid rows", async () => {
+  const fixture = makeFixture(4);
+  fixture.inventory.claims[3].paperIds = ["p1", "unrelated"];
+  const requests = [];
+  const result = await evaluateBatchedFinalReportClaimUnit({ ...fixture,
+    callModel: async (prompt, options) => {
+      const request = JSON.parse(prompt);
+      requests.push({ request, options });
+      const ids = request.claims.map((claim) => claim.claimId);
+      return { rows: (requests.length === 1 ? ids.slice(0, -1) : ids)
+        .map((claimId) => ({ claimId, verdict: "no_target_issue", findings: [] })) };
+    }
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].request.claims.length, 4);
+  assert.deepEqual(requests[1].request.claims.map((claim) => claim.claimId),
+    [requests[0].request.claims[3].claimId]);
+  assert.deepEqual(requests[1].request.papers.map((paper) => paper.paperId),
+    ["p1", "unrelated"]);
+  assert.equal(result.claimResults.length, 4);
+  assert.equal(result.calls.length, 2);
+  assert.deepEqual(result.calls.map((call) => call.attemptType),
+    ["initial", "response_repair"]);
+});
+
+test("bad whole JSON gets one batch repair and leaves later batches intact", async () => {
+  const fixture = makeFixture(5);
+  const requests = [];
+  const result = await evaluateBatchedFinalReportClaimUnit({ ...fixture,
+    callModel: async (prompt, options) => {
+      const request = JSON.parse(prompt);
+      requests.push({ request, options });
+      if (requests.length <= 2) return "{";
+      return { rows: request.claims.map(({ claimId }) => ({
+        claimId, verdict: "no_target_issue", findings: []
+      })) };
+    }
+  });
+  assert.equal(requests.length, 3);
+  assert.equal(result.status, "incomplete");
+  assert.equal(result.claimResults.filter((claim) => claim.status === "completed").length, 1);
+  assert.equal(result.claimResults.filter((claim) => claim.status === "incomplete").length, 4);
+  assert.equal(result.unitResult.status, "incomplete");
+});
+
+test("a model error affects only its batch and does not expose the exception", async () => {
+  const fixture = makeFixture(5);
+  let attempts = 0;
+  const result = await evaluateBatchedFinalReportClaimUnit({ ...fixture,
+    callModel: async (prompt) => {
+      attempts += 1;
+      if (attempts === 1) throw new Error("Authorization: Bearer example-token");
+      const request = JSON.parse(prompt);
+      return { rows: request.claims.map(({ claimId }) => ({
+        claimId, verdict: "no_target_issue", findings: []
+      })) };
+    }
+  });
+  assert.equal(attempts, 2);
+  assert.equal(result.claimResults.filter((claim) => claim.status === "completed").length, 1);
+  assert.equal(result.calls.length, 2);
+  assert.doesNotMatch(JSON.stringify(result), /example-token|Authorization|Bearer/u);
+});
+
+test("an already aborted batch sends no model request", async () => {
+  const fixture = makeFixture(1);
+  const controller = new AbortController();
+  controller.abort();
+  let calls = 0;
+  await assert.rejects(() => evaluateBatchedFinalReportClaimUnit({ ...fixture,
+    signal: controller.signal,
+    callModel: async () => { calls += 1; return {}; }
+  }), { name: "AbortError" });
+  assert.equal(calls, 0);
+});
+
+test("budget refusal before launch creates no call record and stops later batches", async () => {
+  const fixture = makeFixture(5);
+  const result = await evaluateBatchedFinalReportClaimUnit({ ...fixture,
+    callModel: async () => {
+      const error = new Error("budget");
+      error.name = "AbortError";
+      error.code = "CALL_BUDGET_EXCEEDED";
+      throw error;
+    }
+  });
+  assert.equal(result.status, "incomplete");
+  assert.equal(result.calls.length, 0);
+  assert.equal(result.claimResults.every((claim) => claim.reason === "call_budget_exceeded"), true);
+});
+
+test("repair output cannot overwrite a row accepted in the first response", async () => {
+  const fixture = makeFixture(2);
+  let acceptedId;
+  const result = await evaluateBatchedFinalReportClaimUnit({ ...fixture,
+    callModel: async (prompt) => {
+      const request = JSON.parse(prompt);
+      const ids = request.claims.map((claim) => claim.claimId);
+      if (request.task === "final_report_claim_batch_evaluation") {
+        acceptedId = ids[0];
+        return { rows: [{ claimId: acceptedId, verdict: "no_target_issue", findings: [] }] };
+      }
+      return { rows: [
+        { claimId: acceptedId, verdict: "not_cross_paper", findings: [] },
+        { claimId: ids[0], verdict: "no_target_issue", findings: [] }
+      ] };
+    }
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.claimResults[0].unitResult.verdict, "no_target_issue");
+  assert.equal(result.calls[1].extraRowCount, 1);
 });

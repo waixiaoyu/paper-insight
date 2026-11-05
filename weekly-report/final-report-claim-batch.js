@@ -156,3 +156,136 @@ export const validateFinalReportClaimBatchResponse = (raw, batch,
   }
   return { rows, invalid, extraRows, wholeResponseInvalid: false };
 };
+
+const repairPromptFor = (unit, claims, input, evidenceIndex, invalid) => {
+  const request = JSON.parse(promptFor(unit, claims, input, evidenceIndex));
+  request.task = "final_report_claim_batch_response_repair";
+  request.responseFormatProblems = claims.map(({ claimId }) => ({
+    claimId, fieldPath: invalid.get(claimId)?.fieldPath || "response",
+    reason: invalid.get(claimId)?.reason || "该断言的结构化结果不完整。"
+  }));
+  return JSON.stringify(request);
+};
+
+export const evaluateBatchedFinalReportClaimUnit = async ({ unit, inventory, input,
+  evidenceIndex, callModel, signal } = {}) => {
+  const startedAt = Date.now();
+  const calls = [];
+  const candidateFindings = [];
+  const completed = new Map();
+  const failed = new Map();
+  const planned = planFinalReportClaimBatches({ unit, inventory, input, evidenceIndex });
+  for (const entry of planned.claimResults) failed.set(entry.claimId, entry);
+  const claimResults = () => (inventory?.claims || []).map((claim) => {
+    const claimId = claimIdFor(claim);
+    return completed.get(claimId) || failed.get(claimId)
+      || incomplete({ claimId, spanId: claim.spanId }, "not_evaluated");
+  });
+  const finish = () => {
+    const results = claimResults();
+    const status = planned.reason || results.some((entry) => entry.status !== "completed")
+      ? "incomplete" : "completed";
+    return { status, unitResult: { unitId: unit?.unitId, status,
+      section: unit?.section, lineStart: unit?.lineStart, lineEnd: unit?.lineEnd,
+      text: unit?.text, verdict: inventory?.claims?.length ? "claim_results" : "no_target_issue",
+      findings: candidateFindings }, candidateFindings, claimResults: results,
+    calls, durationMs: Math.max(0, Date.now() - startedAt),
+    ...(planned.reason ? { reason: planned.reason } : {}) };
+  };
+  if (planned.reason || typeof callModel !== "function") return finish();
+
+  const invoke = async (prompt, batch, attemptType) => {
+    if (signal?.aborted) {
+      const error = new Error("Final claim batch evaluation aborted.");
+      error.name = "AbortError";
+      throw error;
+    }
+    if (prompt.length > 30_000 || redactTraceValue(prompt) !== prompt) {
+      return { errorCode: prompt.length > 30_000 ? "input_budget_exceeded" : "sensitive_input" };
+    }
+    const callStartedAt = Date.now();
+    const entry = { batchId: batch.batchId, claimIds: batch.claimIds,
+      attemptType, durationMs: 0, outcome: "call_failed" };
+    let budgetRejected = false;
+    try {
+      const raw = await callModel(prompt, {
+        role: "final_report_claim_batch_evaluation", attemptType,
+        batchId: batch.batchId, claimIds: batch.claimIds, signal
+      });
+      entry.outcome = "returned";
+      return { raw, entry };
+    } catch (error) {
+      if (error?.code === "CALL_BUDGET_EXCEEDED") {
+        budgetRejected = true;
+        return { errorCode: "call_budget_exceeded" };
+      }
+      if (error?.name === "AbortError") {
+        entry.outcome = "aborted";
+        throw error;
+      }
+      return { errorCode: "model_call_failed" };
+    } finally {
+      entry.durationMs = Math.max(0, Date.now() - callStartedAt);
+      if (!budgetRejected) calls.push(entry);
+    }
+  };
+
+  let budgetExceeded = false;
+  for (const batch of planned.batches) {
+    if (budgetExceeded) {
+      for (const claim of batch.claims) failed.set(claim.claimId,
+        incomplete(claim, "call_budget_exceeded"));
+      continue;
+    }
+    const first = await invoke(batch.prompt, batch, "initial");
+    if (first.errorCode) {
+      if (first.errorCode === "call_budget_exceeded") budgetExceeded = true;
+      for (const claim of batch.claims) failed.set(claim.claimId,
+        incomplete(claim, first.errorCode));
+      continue;
+    }
+    const checked = validateFinalReportClaimBatchResponse(first.raw, batch,
+      { unit, input, evidenceIndex });
+    first.entry.outcome = checked.invalid.size ? "format_failed" : "completed";
+    first.entry.validationFields = [...checked.invalid].map(([claimId, problem]) => ({
+      claimId, fieldPath: problem.fieldPath
+    }));
+    first.entry.extraRowCount = checked.extraRows.length;
+    const accepted = new Map(checked.rows);
+    let invalid = checked.invalid;
+    if (invalid.size) {
+      const repairClaims = batch.claims.filter((claim) => invalid.has(claim.claimId));
+      const repairBatch = { ...batch, claims: repairClaims,
+        claimIds: repairClaims.map((claim) => claim.claimId) };
+      const repairPrompt = repairPromptFor(unit, repairClaims, input, evidenceIndex, invalid);
+      const repaired = await invoke(repairPrompt, repairBatch, "response_repair");
+      if (repaired.errorCode) {
+        if (repaired.errorCode === "call_budget_exceeded") budgetExceeded = true;
+        invalid = new Map(repairClaims.map((claim) => [claim.claimId,
+          { fieldPath: "response", reason: repaired.errorCode }]));
+      } else {
+        const repairChecked = validateFinalReportClaimBatchResponse(repaired.raw,
+          repairBatch, { unit, input, evidenceIndex });
+        repaired.entry.outcome = repairChecked.invalid.size ? "format_failed" : "completed";
+        repaired.entry.validationFields = [...repairChecked.invalid]
+          .map(([claimId, problem]) => ({ claimId, fieldPath: problem.fieldPath }));
+        repaired.entry.extraRowCount = repairChecked.extraRows.length;
+        for (const [claimId, value] of repairChecked.rows) accepted.set(claimId, value);
+        invalid = repairChecked.invalid;
+      }
+    }
+    for (const claim of batch.claims) {
+      const value = accepted.get(claim.claimId);
+      if (value) {
+        completed.set(claim.claimId, { claimId: claim.claimId, spanId: claim.spanId,
+          status: "completed", unitResult: value });
+        candidateFindings.push(...value.findings.map((finding) => ({ ...finding,
+          unitId: unit.unitId, spanId: claim.spanId, claimId: claim.claimId })));
+      } else {
+        failed.set(claim.claimId, incomplete(claim,
+          invalid.get(claim.claimId)?.reason || "response_incomplete"));
+      }
+    }
+  }
+  return finish();
+};
