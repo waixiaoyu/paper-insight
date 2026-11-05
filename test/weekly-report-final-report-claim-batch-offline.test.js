@@ -124,6 +124,68 @@ test("all three versioned real Trace cases complete a fixed-response semantic ro
   assert.equal(result.reports.every((report) => report.rounds[0].experiment.status === "completed"), true);
 });
 
+test("an equivalent red-team sentence counts as the same supported misgrouping", async () => {
+  const { traceRoot } = await restoreTraceSnapshot();
+  const result = await runOfflineFinalReportClaimBatchComparison({ traceRoot,
+    phase: "semantic", rounds: 1, caseIds: ["red_team_misgrouped_as_gate"],
+    outputPath: join(traceRoot, "red-team-alternate-quote.json"),
+    callModel: async (prompt, options) => {
+      const request = JSON.parse(prompt);
+      if (options.role === "final_report_claim_inventory") return {
+        unitId: request.unit.unitId,
+        spans: request.spans.map((span) => ({ spanId: span.spanId,
+          claims: span.text.includes("三者都把安全边界放在动作执行前")
+            ? [{ quote: "三者都把安全边界放在动作执行前的最后环节而非生成阶段",
+              claimKind: "shared_mechanism",
+              paperIds: ["2610.34965", "2605.02697", "2610.38620"] }] : [],
+          noTargetReason: span.text.includes("三者都把安全边界放在动作执行前")
+            ? "" : "该段没有目标跨论文断言。" }))
+      };
+      if (options.role === "final_report_claim_batch_evaluation") return { rows:
+        request.claims.map(({ claimId }) => ({ claimId, verdict: "finding", findings: [{
+          issueType: "mechanism_misgrouping", level: "confirmed_mismatch",
+          quote: "三者都把安全边界放在动作执行前的最后环节而非生成阶段",
+          paperIds: ["2610.34965"], evidenceIds: ["2610.34965:methodFramework"],
+          reason: "红队论文描述攻击评估循环，不是执行前核验层。",
+          suggestedEdit: "将红队论文与执行前拦截方法分开描述。"
+        }] })) };
+      return { unitId: request.unit.unitId, verdict: "no_target_issue", findings: [] };
+    } });
+  const experiment = result.reports[0].rounds[0].experiment;
+  assert.equal(experiment.status, "completed");
+  assert.equal(experiment.inventoryCoverage, "listed");
+  assert.equal(experiment.assessment, "detected");
+});
+
+test("a short overlapping phrase cannot prove the full red-team claim was checked", async () => {
+  const { traceRoot } = await restoreTraceSnapshot();
+  const result = await runOfflineFinalReportClaimBatchComparison({ traceRoot,
+    phase: "semantic", rounds: 1, caseIds: ["red_team_misgrouped_as_gate"],
+    outputPath: join(traceRoot, "red-team-short-fragment.json"),
+    callModel: async (prompt, options) => {
+      const request = JSON.parse(prompt);
+      if (options.role === "final_report_claim_inventory") return {
+        unitId: request.unit.unitId,
+        spans: request.spans.map((span, index) => ({ spanId: span.spanId,
+          claims: index === 0 ? [{ quote: "动作执行前", claimKind: "shared_mechanism",
+            paperIds: ["2610.34965", "2605.02697"] }] : [],
+          noTargetReason: index === 0 ? "" : "该段没有目标跨论文断言。" }))
+      };
+      if (options.role === "final_report_claim_batch_evaluation") return { rows:
+        request.claims.map(({ claimId }) => ({ claimId, verdict: "finding", findings: [{
+          issueType: "mechanism_misgrouping", level: "confirmed_mismatch",
+          quote: "动作执行前", paperIds: ["2610.34965"],
+          evidenceIds: ["2610.34965:methodFramework"],
+          reason: "这篇论文不是执行前核验。", suggestedEdit: "明确研究对象。"
+        }] })) };
+      return { unitId: request.unit.unitId, verdict: "no_target_issue", findings: [] };
+    } });
+  const experiment = result.reports[0].rounds[0].experiment;
+  assert.equal(experiment.status, "completed");
+  assert.equal(experiment.inventoryCoverage, "not_listed");
+  assert.equal(experiment.assessment, "not_listed");
+});
+
 test("cost phase shares one inventory and uses fewer grouped calls", async () => {
   const { traceRoot } = await makeTrace();
   const outputPath = join(traceRoot, "cost.json");
@@ -214,5 +276,49 @@ test("call ledger distinguishes a response-format failure from a successful repa
   assert.equal(result.callLedger[0].outcome, "format_failed");
   assert.equal(result.callLedger[0].validationField, "spans");
   assert.equal(result.callLedger[1].outcome, "completed");
+  assert.equal(result.callsUsed, result.callLedger.length);
+});
+
+test("an inventory abort retains the earlier format failure in the call ledger", async () => {
+  const { traceRoot } = await makeTrace();
+  let calls = 0;
+  const result = await runOfflineFinalReportClaimBatchComparison({ traceRoot,
+    caseIds: [caseId], phase: "cost", maxCalls: 20,
+    outputPath: join(traceRoot, "inventory-abort-ledger.json"),
+    callModel: async (prompt, options) => {
+      if (options.role !== "final_report_claim_inventory") return cleanModel(prompt, options);
+      calls += 1;
+      if (calls === 1) return { unitId: JSON.parse(prompt).unit.unitId, spans: [] };
+      const error = new Error("request cancelled");
+      error.name = "AbortError";
+      throw error;
+    } });
+  assert.equal(result.status, "incomplete");
+  assert.equal(result.callsUsed, 2);
+  assert.equal(result.callLedger[0].outcome, "format_failed");
+  assert.equal(result.callLedger[0].validationField, "spans");
+  assert.equal(result.callLedger[1].outcome, "aborted");
+});
+
+test("a per-claim repair abort retains its first validation failure in the ledger", async () => {
+  const { traceRoot } = await makeTrace();
+  let claimCalls = 0;
+  const result = await runOfflineFinalReportClaimBatchComparison({ traceRoot,
+    caseIds: [caseId], phase: "cost", maxCalls: 20,
+    outputPath: join(traceRoot, "per-claim-abort-ledger.json"),
+    callModel: async (prompt, options) => {
+      if (options.role !== "final_report_claim_evaluation") return cleanModel(prompt, options);
+      claimCalls += 1;
+      if (claimCalls === 1) return { unitId: "wrong", verdict: "no_target_issue", findings: [] };
+      const error = new Error("request cancelled");
+      error.name = "AbortError";
+      throw error;
+    } });
+  const calls = result.callLedger.filter((entry) => entry.arm === "per_claim");
+  assert.equal(result.status, "incomplete");
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].outcome, "format_failed");
+  assert.equal(calls[0].validationField, "unitId");
+  assert.equal(calls[1].outcome, "aborted");
   assert.equal(result.callsUsed, result.callLedger.length);
 });

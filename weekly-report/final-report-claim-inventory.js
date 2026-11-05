@@ -139,7 +139,10 @@ export const inventoryFinalReportClaimUnit = async ({ unit, spans, input, callMo
     try {
       raw = await callModel(request.prompt, { role: "final_report_claim_inventory", attemptType, signal });
     } catch (error) {
-      if (error?.name === "AbortError") throw error;
+      if (error?.name === "AbortError") {
+        error.completedCalls = [...calls];
+        throw error;
+      }
       calls.push({ attemptType, durationMs: durationSince(callStartedAt), errorName: "ModelCallError" });
       return incomplete(unitId, "ModelCallError", calls, durationSince(startedAt));
     }

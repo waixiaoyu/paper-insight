@@ -197,7 +197,10 @@ export const evaluateFinalReportClaimUnits = async ({ input, units, evidenceInde
       try {
         raw = await callModel(prompt, { role: "final_report_claim_evaluation", attemptType, signal });
       } catch (error) {
-        if (error?.name === "AbortError") throw error;
+        if (error?.name === "AbortError") {
+          error.completedCalls = [...calls];
+          throw error;
+        }
         result = { valid: false, reason: "模型调用失败，当前条目未完成。" };
         calls.push({ unitId: unit.unitId, attemptType, durationMs: durationSince(callStartedAt), errorName: "ModelCallError" });
         break;

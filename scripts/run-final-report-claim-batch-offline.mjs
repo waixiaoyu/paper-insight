@@ -19,18 +19,21 @@ const incomplete = (reason) => ({ status: "incomplete", reason, candidateFinding
   calls: [], durationMs: 0, assessment: "unassessed" });
 const reasonOf = (error) => error?.code === "CALL_BUDGET_EXCEEDED"
   ? "call_budget_exceeded" : error?.name === "AbortError" ? "model_aborted" : "experiment_error";
-const targetFinding = (finding, targetQuote) => finding.quote?.includes(targetQuote)
-  || targetQuote.includes(finding.quote || "\u0000");
+const targetFinding = (finding, targetQuote) => finding.quote?.includes(targetQuote) === true;
+const matchesCaseQuote = (finding, caseInfo) => [caseInfo.targetQuote,
+  ...(caseInfo.alternativeTargetQuotes || [])].some((quote) => targetFinding(finding, quote));
 const assess = (caseInfo, outcome, inventory) => {
   if (outcome.status !== "completed") return "unassessed";
   const listed = inventory ? inventory.claims.some((claim) =>
-    targetFinding({ quote: claim.quote }, caseInfo.targetQuote)) : true;
+    matchesCaseQuote({ quote: claim.quote }, caseInfo)) : true;
   if (!listed) return "not_listed";
   const findings = outcome.candidateFindings.filter((finding) =>
-    targetFinding(finding, caseInfo.targetQuote));
+    matchesCaseQuote(finding, caseInfo));
   if (caseInfo.label === "clear_positive") return findings.some((finding) =>
     finding.issueType === "mechanism_misgrouping"
-      && finding.level === "confirmed_mismatch") ? "detected" : "not_detected";
+      && finding.level === "confirmed_mismatch"
+      && (!caseInfo.keyPaperId || finding.paperIds.includes(caseInfo.keyPaperId)))
+    ? "detected" : "not_detected";
   if (caseInfo.label === "supported_negative") return findings.some((finding) =>
     finding.level === "confirmed_mismatch") ? "false_confirmed" : findings.length
       ? "warning" : "no_target_issue";
@@ -97,9 +100,15 @@ export const runOfflineFinalReportClaimBatchComparison = async ({
     const split = splitFinalReportClaimSpans({ unit: loaded.unit,
       markdown: loaded.input.markdown });
     if (split.status !== "ready") return incomplete(split.reason);
-    const inventory = await inventoryFinalReportClaimUnit({ unit: loaded.unit,
-      spans: split.spans, input: loaded.input,
-      callModel: budgetedCall(caseId, round, arm) });
+    let inventory;
+    try {
+      inventory = await inventoryFinalReportClaimUnit({ unit: loaded.unit,
+        spans: split.spans, input: loaded.input,
+        callModel: budgetedCall(caseId, round, arm) });
+    } catch (error) {
+      annotateCalls(caseId, round, arm, "final_report_claim_inventory", error?.completedCalls);
+      throw error;
+    }
     annotateCalls(caseId, round, arm, "final_report_claim_inventory", inventory.calls);
     if (inventory.status !== "completed") return inventory;
     const countKey = `${loaded.traceId}:${round}`;
@@ -141,7 +150,10 @@ export const runOfflineFinalReportClaimBatchComparison = async ({
             callModel: budgetedCall(caseId, 1, "per_claim")
           });
           annotateCalls(caseId, 1, "per_claim", "final_report_claim_evaluation", perClaim.calls);
-        } catch (error) { perClaim = incomplete(reasonOf(error)); }
+        } catch (error) {
+          annotateCalls(caseId, 1, "per_claim", "final_report_claim_evaluation", error?.completedCalls);
+          perClaim = incomplete(reasonOf(error));
+        }
         try {
           batched = await evaluateBatchedFinalReportClaimUnit({
             unit: loaded.unit, inventory, input: loaded.input,
@@ -177,7 +189,10 @@ export const runOfflineFinalReportClaimBatchComparison = async ({
               calls: evaluated.calls, durationMs: evaluated.durationMs,
               assessment: assess(caseInfo, { status: evaluated.status,
                 candidateFindings: evaluated.findings }) };
-          } catch (error) { arms.control = incomplete(reasonOf(error)); }
+          } catch (error) {
+            annotateCalls(caseId, round, arm, "final_report_claim_evaluation", error?.completedCalls);
+            arms.control = incomplete(reasonOf(error));
+          }
         } else {
           try {
             const inventory = await inventoryFor(loaded, caseId, round, arm);
@@ -194,7 +209,7 @@ export const runOfflineFinalReportClaimBatchComparison = async ({
             arms.experiment = { ...evaluated, inventory,
               assessment: assess(caseInfo, evaluated, inventory),
               inventoryCoverage: inventory.claims.some((claim) =>
-                targetFinding({ quote: claim.quote }, caseInfo.targetQuote))
+                matchesCaseQuote({ quote: claim.quote }, caseInfo))
                 ? "listed" : "not_listed" };
           } catch (error) { arms.experiment = incomplete(reasonOf(error)); }
         }

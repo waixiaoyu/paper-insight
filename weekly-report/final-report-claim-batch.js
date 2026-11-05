@@ -6,6 +6,9 @@ const claimIdFor = ({ spanId, quote }) => `claim-${createHash("sha256")
   .update(JSON.stringify([spanId, quote])).digest("hex").slice(0, 16)}`;
 const incomplete = (claim, reason) => ({ claimId: claim.claimId, spanId: claim.spanId,
   status: "incomplete", reason });
+const containsSensitiveInput = (prompt) => JSON.stringify(
+  redactTraceValue(JSON.parse(prompt))) !== prompt
+  || /\b(?:session[-_ ]?id|set[-_ ]?cookie|id[-_ ]?token)\s*[:=]\s*\S/iu.test(prompt);
 
 const promptFor = (unit, claims, input, evidenceIndex) => {
   const paperIds = new Set(claims.flatMap((claim) => claim.paperIds));
@@ -89,7 +92,7 @@ export const planFinalReportClaimBatches = ({ unit, inventory, input, evidenceIn
       claimResults.push(incomplete(mapped, "input_budget_exceeded"));
       continue;
     }
-    if (redactTraceValue(prompt) !== prompt) {
+    if (containsSensitiveInput(prompt)) {
       if (pending.length) flush();
       claimResults.push(incomplete(mapped, "sensitive_input"));
       continue;
@@ -200,7 +203,7 @@ export const evaluateBatchedFinalReportClaimUnit = async ({ unit, inventory, inp
       error.name = "AbortError";
       throw error;
     }
-    if (prompt.length > 30_000 || redactTraceValue(prompt) !== prompt) {
+    if (prompt.length > 30_000 || containsSensitiveInput(prompt)) {
       return { errorCode: prompt.length > 30_000 ? "input_budget_exceeded" : "sensitive_input" };
     }
     const callStartedAt = Date.now();
@@ -231,13 +234,28 @@ export const evaluateBatchedFinalReportClaimUnit = async ({ unit, inventory, inp
   };
 
   let budgetExceeded = false;
+  let aborted = false;
   for (const batch of planned.batches) {
+    if (aborted) {
+      for (const claim of batch.claims) failed.set(claim.claimId,
+        incomplete(claim, "model_aborted"));
+      continue;
+    }
     if (budgetExceeded) {
       for (const claim of batch.claims) failed.set(claim.claimId,
         incomplete(claim, "call_budget_exceeded"));
       continue;
     }
-    const first = await invoke(batch.prompt, batch, "initial");
+    let first;
+    try {
+      first = await invoke(batch.prompt, batch, "initial");
+    } catch (error) {
+      if (error?.name !== "AbortError" || (!calls.length && !completed.size)) throw error;
+      aborted = true;
+      for (const claim of batch.claims) failed.set(claim.claimId,
+        incomplete(claim, "model_aborted"));
+      continue;
+    }
     if (first.errorCode) {
       if (first.errorCode === "call_budget_exceeded") budgetExceeded = true;
       for (const claim of batch.claims) failed.set(claim.claimId,
@@ -258,7 +276,14 @@ export const evaluateBatchedFinalReportClaimUnit = async ({ unit, inventory, inp
       const repairBatch = { ...batch, claims: repairClaims,
         claimIds: repairClaims.map((claim) => claim.claimId) };
       const repairPrompt = repairPromptFor(unit, repairClaims, input, evidenceIndex, invalid);
-      const repaired = await invoke(repairPrompt, repairBatch, "response_repair");
+      let repaired;
+      try {
+        repaired = await invoke(repairPrompt, repairBatch, "response_repair");
+      } catch (error) {
+        if (error?.name !== "AbortError") throw error;
+        aborted = true;
+        repaired = { errorCode: "model_aborted" };
+      }
       if (repaired.errorCode) {
         if (repaired.errorCode === "call_budget_exceeded") budgetExceeded = true;
         invalid = new Map(repairClaims.map((claim) => [claim.claimId,

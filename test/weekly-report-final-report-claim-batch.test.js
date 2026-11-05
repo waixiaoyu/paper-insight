@@ -152,6 +152,24 @@ test("sensitive batch input never becomes a model request", () => {
   assert.doesNotMatch(JSON.stringify(planned), /example-token/u);
 });
 
+test("structured sensitive fields are rejected before prompt serialization leaves the process", () => {
+  const fixture = makeFixture(1);
+  fixture.input.papers[0].sessionId = "sensitive-session-value";
+  const planned = planFinalReportClaimBatches(fixture);
+  assert.equal(planned.batches.length, 0);
+  assert.equal(planned.claimResults[0].reason, "sensitive_input");
+  assert.doesNotMatch(JSON.stringify(planned), /sensitive-session-value/u);
+});
+
+test("session identifiers embedded in a draft text field are not sent", () => {
+  const fixture = makeFixture(1);
+  fixture.input.papers[0].methodFramework = "sessionId: sensitive-session-value";
+  const planned = planFinalReportClaimBatches(fixture);
+  assert.equal(planned.batches.length, 0);
+  assert.equal(planned.claimResults[0].reason, "sensitive_input");
+  assert.doesNotMatch(JSON.stringify(planned), /sensitive-session-value/u);
+});
+
 test("batch evaluation repairs only the missing claim and preserves valid rows", async () => {
   const fixture = makeFixture(4);
   fixture.inventory.claims[3].paperIds = ["p1", "unrelated"];
@@ -264,4 +282,36 @@ test("repair output cannot overwrite a row accepted in the first response", asyn
   assert.equal(result.status, "completed");
   assert.equal(result.claimResults[0].unitResult.verdict, "no_target_issue");
   assert.equal(result.calls[1].extraRowCount, 1);
+});
+
+test("an abort in the second batch keeps the first batch and its finding", async () => {
+  const fixture = makeFixture(5);
+  let launched = 0;
+  const result = await evaluateBatchedFinalReportClaimUnit({ ...fixture,
+    callModel: async (prompt) => {
+      launched += 1;
+      if (launched === 2) {
+        const error = new Error("network timeout");
+        error.name = "AbortError";
+        throw error;
+      }
+      const request = JSON.parse(prompt);
+      return { rows: request.claims.map(({ claimId, quote }, index) => ({
+        claimId, verdict: index ? "no_target_issue" : "finding",
+        findings: index ? [] : [{
+          issueType: "mechanism_misgrouping", level: "confirmed_mismatch",
+          quote, paperIds: ["p1", "p2"],
+          evidenceIds: ["p1:methodFramework", "p2:methodFramework"],
+          reason: "两篇论文的方法机制不同。", suggestedEdit: "分别描述方法。"
+        }]
+      })) };
+    }
+  });
+  assert.equal(launched, 2);
+  assert.equal(result.status, "incomplete");
+  assert.equal(result.claimResults.filter((entry) => entry.status === "completed").length, 4);
+  assert.equal(result.claimResults[4].reason, "model_aborted");
+  assert.equal(result.candidateFindings.length, 1);
+  assert.equal(result.calls[1].outcome, "aborted");
+  assert.doesNotMatch(JSON.stringify(result), /network timeout/u);
 });

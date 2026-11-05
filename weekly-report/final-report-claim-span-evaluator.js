@@ -64,16 +64,24 @@ export const evaluateInventoriedFinalReportClaimUnit = async ({
         reason: initialPrompt.length > 30_000 ? "input_budget_exceeded" : "sensitive_input" });
       continue;
     }
-    const evaluated = await evaluateFinalReportClaimUnits({ input: scopedInput,
-      units: [claimUnit], evidenceIndex: scopedEvidence,
-      callModel: async (prompt, options) => {
-        if (prompt.length > 30_000 || redactTraceValue(prompt) !== prompt) {
-          const error = new Error("Experimental claim prompt was refused.");
-          error.name = "PromptGuardError";
-          throw error;
-        }
-        return callModel(prompt, options);
-      }, signal });
+    let evaluated;
+    try {
+      evaluated = await evaluateFinalReportClaimUnits({ input: scopedInput,
+        units: [claimUnit], evidenceIndex: scopedEvidence,
+        callModel: async (prompt, options) => {
+          if (prompt.length > 30_000 || redactTraceValue(prompt) !== prompt) {
+            const error = new Error("Experimental claim prompt was refused.");
+            error.name = "PromptGuardError";
+            throw error;
+          }
+          return callModel(prompt, options);
+        }, signal });
+    } catch (error) {
+      if (error?.name === "AbortError") {
+        error.completedCalls = [...calls, ...(error.completedCalls || [])];
+      }
+      throw error;
+    }
     calls.push(...evaluated.calls.map((call) => ({ spanId: claim.spanId, ...call })));
     claimResults.push({ spanId: claim.spanId, status: evaluated.status,
       unitResult: evaluated.units[0], reason: evaluated.failedUnits[0]?.reason });
