@@ -162,6 +162,9 @@ test("Trace summary returns compact artifact previews without exposing large pay
       evidenceCard: { secret: "must-not-enter-summary-either" }
     }]
   });
+  await store.writeJson("trace-summary", "final-advice-source", { markdownSha256: "version" });
+  await store.writeJson("trace-summary", "post-publication-advice", { status: "completed" });
+  await store.writeResult("trace-summary", "# Final report");
 
   const summary = await store.readTraceSummary("trace-summary");
 
@@ -189,4 +192,13 @@ test("Trace summary returns compact artifact previews without exposing large pay
   });
   assert.equal(JSON.stringify(summary).includes("x".repeat(100)), false);
   assert.equal(JSON.stringify(summary).includes("must-not-enter-summary"), false);
+  assert.equal(summary.artifacts["final-advice-source"], undefined);
+  assert.equal(summary.artifacts["post-publication-advice"], undefined);
+  const fullTrace = await store.readTrace("trace-summary");
+  assert.equal(fullTrace.artifacts["final-advice-source"].markdownSha256, "version");
+  assert.equal(fullTrace.artifacts["post-publication-advice"].status, "completed");
+  assert.deepEqual(await store.readJson("trace-summary", "final-advice-source"), {
+    markdownSha256: "version"
+  });
+  assert.equal(await store.readResult("trace-summary"), "# Final report");
 });

@@ -2183,6 +2183,19 @@ test("write_head_tail completes the existing Editorial Agent and persists its mo
     callModel: async () => headTailFor(written.editorialPlan, written.selectedItems)
   });
   const assembled = await assembleWeeklyReport(completed, execution.context);
+  let optionalSnapshotAttempted = false;
+  const assembledWithoutSnapshot = await assembleWeeklyReport(completed, {
+    ...execution.context,
+    writeTrace: async (name, value) => {
+      if (name === "final-advice-source") {
+        optionalSnapshotAttempted = true;
+        throw new Error("optional snapshot disk failure");
+      }
+      return execution.context.writeTrace(name, value);
+    }
+  });
+  assert.equal(optionalSnapshotAttempted, true);
+  assert.equal(assembledWithoutSnapshot.markdown, assembled.markdown);
   const deterministicQa = await runWeeklyReportDeterministicQa(assembled, execution.context);
 
   assert.equal(completed.nextStage, "assemble");
@@ -2206,6 +2219,9 @@ test("write_head_tail completes the existing Editorial Agent and persists its mo
     && event.stage === "write_head_tail"
   )), true);
   assert.equal(execution.sections.get("assembled-report").markdown, assembled.markdown);
+  assert.match(execution.sections.get("final-advice-source")?.markdownSha256 || "", /^[a-f0-9]{64}$/u);
+  assert.deepEqual(execution.sections.get("final-advice-source")?.paperDrafts, completed.paperDrafts);
+  assert.equal(execution.sections.get("final-advice-source")?.selectedItems?.length, 3);
   assert.equal(execution.events.some((event) => (
     event.type === "stage_completed"
     && event.stage === "assemble"
@@ -3173,6 +3189,7 @@ test("repair_once rewrites only targeted paper sections and Head/Tail, records d
     }
   });
   const reassembled = await assembleWeeklyReport(result, execution.context);
+  assert.deepEqual(execution.sections.get("final-advice-source")?.paperDrafts, result.paperDrafts);
   const rechecked = await runWeeklyReportDeterministicQa(reassembled, execution.context);
 
   assert.equal(result.nextStage, "assemble");

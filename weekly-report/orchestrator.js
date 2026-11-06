@@ -30,6 +30,7 @@ import {
 import { reviewPaperSemanticsBatch } from "./paper-semantic-qa-agent.js";
 import { reviewReportSemantics } from "./report-semantic-qa-agent.js";
 import { applyCredibilityGatePolicy } from "./credibility-gate-policy.js";
+import { buildFinalReportAdviceSource } from "./final-report-advice-source.js";
 import {
   repairHeadTailFromQa,
   repairPaperSectionFromQa
@@ -2277,6 +2278,15 @@ export const assembleWeeklyReport = async (completed, context = {}) => {
       ...(result.warnings || [])
     ]);
     await context.writeTrace("assembled-report", result);
+    try {
+      await context.writeTrace("final-advice-source", buildFinalReportAdviceSource({
+        markdown: result.markdown,
+        selectedItems: completed.selectedItems,
+        paperDrafts: completed.paperDrafts
+      }));
+    } catch {
+      // Optional post-publication advice must not reject an otherwise publishable report.
+    }
     await context.updateStage("assemble", {
       counts: completed.counts,
       warnings

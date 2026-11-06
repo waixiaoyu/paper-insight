@@ -235,11 +235,20 @@ export class WeeklyReportTraceStore {
     return path;
   }
 
+  async readJson(traceId, name) {
+    const fileName = `${safeSegment(name, "Trace section name")}.json`;
+    return readJsonIfPresent(join(this.traceDirectory(traceId), fileName));
+  }
+
   async writeResult(traceId, markdown) {
     const path = join(this.traceDirectory(traceId), "result.md");
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, redactString(markdown || ""), "utf8");
     return path;
+  }
+
+  async readResult(traceId) {
+    return readTextIfPresent(join(this.traceDirectory(traceId), "result.md"));
   }
 
   async readTrace(traceId) {
@@ -288,7 +297,8 @@ export class WeeklyReportTraceStore {
     const entries = await readdir(directory, { withFileTypes: true });
     const artifacts = {};
     for (const entry of entries) {
-      if (!entry.isFile() || !entry.name.endsWith(".json") || entry.name === "meta.json") {
+      if (!entry.isFile() || !entry.name.endsWith(".json") || entry.name === "meta.json"
+        || ["final-advice-source.json", "post-publication-advice.json"].includes(entry.name)) {
         continue;
       }
       const path = join(directory, entry.name);
