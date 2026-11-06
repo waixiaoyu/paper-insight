@@ -13,7 +13,9 @@ const reasonLabels = Object.freeze({
   paper_version_mismatch: "逐篇内容和证据引用了不同论文版本。",
   paper_version_unverified: "论文版本无法在逐篇内容与证据间对应。",
   service_restarted: "服务重启中断了辅助评估，本次没有自动续跑。",
-  advice_start_failed: "辅助评估启动失败，周报发布不受影响。"
+  advice_start_failed: "辅助评估启动失败，周报发布不受影响。",
+  connection_failed: "无法连接本地服务，暂时不能读取辅助评估。",
+  record_unavailable: "辅助评估记录不存在或已按保留策略清理。"
 });
 
 const levelLabels = Object.freeze({

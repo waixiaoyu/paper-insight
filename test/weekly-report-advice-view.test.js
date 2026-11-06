@@ -16,6 +16,10 @@ test("advice view distinguishes historical, running, clean, and incomplete outco
   assert.match(incomplete.title, /未完成/u);
   assert.match(incomplete.detail, /2.*未检查/u);
   assert.doesNotMatch(incomplete.title + incomplete.detail, /允许发布|质量门通过/u);
+  assert.match(weeklyReportAdviceView({ status: "incomplete",
+    reason: "connection_failed" }).detail, /无法连接本地服务/u);
+  assert.match(weeklyReportAdviceView({ status: "incomplete",
+    reason: "record_unavailable" }).detail, /记录.*不存在|记录.*清理/u);
 });
 
 test("advice view keeps findings and evidence as plain text fields", () => {
@@ -39,4 +43,5 @@ test("starting a new report hides the previous report's advice before polling th
   assert.ok(start >= 0 && jobAssigned > start);
   assert.match(nextLines, /stopWeeklyReportAdviceMonitoring\(\)/u);
   assert.match(nextLines, /weeklyReportAdvice\.hidden\s*=\s*true/u);
+  assert.match(source, /error\?\.status\s*===\s*404\s*\?\s*"record_unavailable"/u);
 });

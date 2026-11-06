@@ -151,3 +151,40 @@ test("stale running advice after service restart is not presented as completed",
   assert.equal(result.reason, "service_restarted");
   assert.deepEqual(result.findings, []);
 });
+
+test("running advice exposes completed-unit progress while the next unit waits", async () => {
+  const markdown = [defaultMarkdown, "- **趋势 2｜后续观察**",
+    "  - 判断：另一项观察需要单独描述。"].join("\n");
+  const { traceStore, job } = await makePublishedTrace(markdown);
+  let releaseSecond;
+  const secondGate = new Promise((resolve) => { releaseSecond = resolve; });
+  let secondStarted;
+  const secondEntered = new Promise((resolve) => { secondStarted = resolve; });
+  const model = fixedModel();
+  const running = runFinalReportAdvice({ job, traceStore,
+    callModel: async (prompt, options) => {
+      if (options.role === "final_report_claim_inventory"
+        && JSON.parse(prompt).unit.text.includes("趋势 2")) {
+        secondStarted();
+        await secondGate;
+      }
+      return model(prompt, options);
+    } });
+  await secondEntered;
+  const progress = await traceStore.readJson(job.traceId, "post-publication-advice");
+  assert.equal(progress.status, "running");
+  assert.equal(progress.checkedUnits, 1);
+  assert.equal(progress.uncheckedUnits, 1);
+  assert.equal(progress.callsUsed >= 2, true);
+  releaseSecond();
+  assert.equal((await running).status, "completed");
+});
+
+test("source version matches the redacted Markdown actually saved for publication", async () => {
+  const markdown = defaultMarkdown.replace("# 周报", "# 周报 token: example-value");
+  const { traceStore, job } = await makePublishedTrace(markdown);
+  const result = await runFinalReportAdvice({ job, traceStore, callModel: fixedModel() });
+
+  assert.equal(result.status, "completed", JSON.stringify(result));
+  assert.notEqual(result.reason, "version_mismatch");
+});

@@ -104,8 +104,10 @@ export const runFinalReportAdvice = async ({ job, traceStore, callModel,
   let reason = "";
   const findings = [];
   const totalUnits = extracted.units.length;
-  await persist({ ...base, status: "running", reason: "", startedAt,
-    completedAt: "", callsUsed, checkedUnits, uncheckedUnits: totalUnits, findings });
+  const persistProgress = () => persist({ ...base, status: "running", reason: "",
+    startedAt, completedAt: "", callsUsed, checkedUnits,
+    uncheckedUnits: totalUnits - checkedUnits, findings });
+  await persistProgress();
   const budgetedCall = async (prompt, options) => {
     if (callsUsed >= maxCalls) {
       const error = new Error("Final report advice model-call budget exhausted.");
@@ -125,6 +127,7 @@ export const runFinalReportAdvice = async ({ job, traceStore, callModel,
     const split = splitFinalReportClaimSpans({ unit, markdown });
     if (split.status !== "ready") {
       reason ||= split.reason;
+      await persistProgress();
       continue;
     }
     try {
@@ -144,6 +147,8 @@ export const runFinalReportAdvice = async ({ job, traceStore, callModel,
     } catch (error) {
       reason ||= error?.code === "CALL_BUDGET_EXCEEDED" ? "call_budget_exceeded" :
         "model_call_failed";
+    } finally {
+      await persistProgress();
     }
   }
   return persist({ ...base, status: reason || checkedUnits !== totalUnits

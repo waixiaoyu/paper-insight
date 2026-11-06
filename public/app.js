@@ -3519,9 +3519,10 @@ function startWeeklyReportAdviceMonitoring(jobId, { expectNew = false } = {}) {
       try {
         record = await readWeeklyReportJobResponse(
           `/api/reading-list/jobs/${encodeURIComponent(jobId)}/advice`);
-      } catch {
+      } catch (error) {
         if (!monitor.cancelled && state.readingListJobId === jobId) {
-          renderWeeklyReportAdvice({ status: "incomplete", reason: "connection_failed" });
+          renderWeeklyReportAdvice({ status: "incomplete",
+            reason: error?.status === 404 ? "record_unavailable" : "connection_failed" });
         }
         break;
       }
