@@ -74,6 +74,50 @@ test("创建 Job 立即返回，后台继续执行且第二次创建复用活动
   assert.equal((await manager.getActive()), null);
 });
 
+test("published Job starts advice after durable completion without waiting for it", async () => {
+  const adviceGate = deferred();
+  const calls = [];
+  const { manager, traceStore } = await createHarness({
+    execute: async () => ({ state: "publish", markdown: "# 已发布周报" }),
+    onPublished: async ({ job, input }) => {
+      calls.push({ job, input });
+      await adviceGate.promise;
+    }
+  });
+  const created = await manager.createOrReuse({ reportKey: "2026-W45", llmApiKey: "private-key" });
+  const completed = await manager.waitForCompletion(created.jobId);
+  await Promise.resolve();
+  assert.equal(completed.state, "publish");
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].job.jobId, created.jobId);
+  assert.equal(calls[0].input.llmApiKey, "private-key");
+  assert.equal(await traceStore.readResult(created.traceId), "# 已发布周报");
+  assert.equal((await manager.getJob(created.jobId)).state, "publish");
+  adviceGate.resolve();
+});
+
+test("advice hook failure cannot reject publication and rejected Jobs never start advice", async () => {
+  let started = 0;
+  const published = await createHarness({
+    execute: async () => ({ state: "publish", markdown: "# 周报" }),
+    onPublished: async () => { started += 1; throw new Error("advice unavailable"); }
+  });
+  const publishedJob = await published.manager.createOrReuse({ reportKey: "publish" });
+  assert.equal((await published.manager.waitForCompletion(publishedJob.jobId)).state, "publish");
+  await Promise.resolve();
+  assert.equal(started, 1);
+  assert.equal((await published.manager.getJob(publishedJob.jobId)).state, "publish");
+
+  const rejected = await createHarness({
+    execute: async () => ({ state: "reject", reason: "admin_rejected" }),
+    onPublished: async () => { started += 1; }
+  });
+  const rejectedJob = await rejected.manager.createOrReuse({ reportKey: "reject" });
+  assert.equal((await rejected.manager.waitForCompletion(rejectedJob.jobId)).state, "reject");
+  await Promise.resolve();
+  assert.equal(started, 1);
+});
+
 test("阶段和 Trace 事件会更新活动任务的可观察进展并写入 active.json", async () => {
   const recorded = deferred();
   const release = deferred();

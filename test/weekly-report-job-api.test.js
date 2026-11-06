@@ -1,11 +1,86 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { createWeeklyReportJob, finalizeWeeklyReportJob } from "../weekly-report/schema.js";
+import { finalReportMarkdownSha256 } from "../weekly-report/final-report-advice-source.js";
+import { WeeklyReportTraceStore } from "../weekly-report/trace-store.js";
 
 const closeServer = (server) => new Promise((resolve, reject) => {
   server.close((error) => error ? reject(error) : resolve());
+});
+
+test("advice API reads only the published Markdown version without changing the result", async () => {
+  const rootDir = await mkdtemp(join(tmpdir(), "paper-insight-advice-api-"));
+  const jobsDir = join(rootDir, "jobs");
+  const tracesDir = join(rootDir, "traces");
+  const jobId = "weekly-report-job-advice-api";
+  const traceId = "weekly-report-trace-advice-api";
+  const markdown = "# 已发布周报\n\n正文。";
+  const originalEnvironment = Object.fromEntries(["ARXIV_AUTO_SYNC",
+    "WEEKLY_REPORT_JOBS_DIR", "WEEKLY_REPORT_TRACES_DIR"]
+    .map((key) => [key, process.env[key]]));
+  let appServer;
+  try {
+    process.env.ARXIV_AUTO_SYNC = "0";
+    process.env.WEEKLY_REPORT_JOBS_DIR = jobsDir;
+    process.env.WEEKLY_REPORT_TRACES_DIR = tracesDir;
+    const traceStore = new WeeklyReportTraceStore({ rootDir: tracesDir });
+    await traceStore.createTrace({ traceId, jobId });
+    await traceStore.writeResult(traceId, markdown);
+    await traceStore.writeJson(traceId, "post-publication-advice", {
+      jobId, traceId, markdownSha256: finalReportMarkdownSha256(markdown),
+      evaluatorVersion: "1", status: "completed", reason: "",
+      startedAt: "2026-11-06T00:00:00.000Z", completedAt: "2026-11-06T00:00:01.000Z",
+      callsUsed: 2, checkedUnits: 1, uncheckedUnits: 0, findings: [],
+      llmApiKey: "private-api-key"
+    });
+    const job = finalizeWeeklyReportJob(createWeeklyReportJob({ jobId, traceId,
+      reportKey: "2026-W45" }), { state: "publish", reason: "quality_gates_passed" });
+    await mkdir(jobsDir, { recursive: true });
+    await writeFile(join(jobsDir, `job-${jobId}.json`), JSON.stringify(job));
+    ({ server: appServer } = await import(`../server.js?advice-api=${Date.now()}`));
+    await new Promise((resolve, reject) => {
+      appServer.once("error", reject);
+      appServer.listen(0, "127.0.0.1", () => {
+        appServer.off("error", reject);
+        resolve();
+      });
+    });
+    const baseUrl = `http://127.0.0.1:${appServer.address().port}`;
+    const resultUrl = `${baseUrl}/api/reading-list/jobs/${jobId}/result`;
+    const adviceUrl = `${baseUrl}/api/reading-list/jobs/${jobId}/advice`;
+    const before = await (await fetch(resultUrl)).json();
+    const adviceResponse = await fetch(adviceUrl);
+    const advice = await adviceResponse.json();
+    const after = await (await fetch(resultUrl)).json();
+    assert.equal(adviceResponse.status, 200);
+    assert.equal(advice.status, "completed");
+    assert.equal(advice.markdownSha256, finalReportMarkdownSha256(markdown));
+    assert.doesNotMatch(JSON.stringify(advice), /private-api-key/u);
+    assert.equal(before.state, "publish");
+    assert.equal(before.markdown, markdown);
+    assert.deepEqual(after, before);
+    assert.equal((await fetch(adviceUrl, { method: "POST" })).status, 405);
+    assert.equal((await fetch(`${baseUrl}/api/reading-list/jobs/missing/advice`)).status, 404);
+
+    await traceStore.writeJson(traceId, "post-publication-advice", {
+      ...advice, markdownSha256: "stale", findings: [{ quote: "旧版本内容" }]
+    });
+    const stale = await (await fetch(adviceUrl)).json();
+    assert.equal(stale.status, "incomplete");
+    assert.equal(stale.reason, "version_mismatch");
+    assert.deepEqual(stale.findings, []);
+    assert.deepEqual(await (await fetch(resultUrl)).json(), before);
+  } finally {
+    if (appServer?.listening) await closeServer(appServer);
+    Object.entries(originalEnvironment).forEach(([key, value]) => {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    });
+    await rm(rootDir, { recursive: true, force: true });
+  }
 });
 
 const deferred = () => {

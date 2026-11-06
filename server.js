@@ -19,6 +19,7 @@ import { buildContextPacket } from "./weekly-report/context-builder.js";
 import { WeeklyReportJobManager } from "./weekly-report/job-manager.js";
 import { runWeeklyReportAgentLoop } from "./weekly-report/pipeline-runner.js";
 import { WeeklyReportTraceStore } from "./weekly-report/trace-store.js";
+import { readFinalReportAdvice, runFinalReportAdvice } from "./weekly-report/final-report-advice-runner.js";
 import { defaultQuery } from "./public/query-defaults.js";
 import {
   inferResearchFocus,
@@ -4402,10 +4403,27 @@ const weeklyReportTraceStore = new WeeklyReportTraceStore({
   maxJobs: 20,
   retentionDays: 30
 });
+const activeAdviceTraces = new Set();
 
 const weeklyReportJobManager = new WeeklyReportJobManager({
   jobsDir: weeklyReportJobsDir,
   traceStore: weeklyReportTraceStore,
+  onPublished: async ({ job, input }) => {
+    activeAdviceTraces.add(job.traceId);
+    try {
+      const requestLlm = {
+        apiKey: input.llmApiKey,
+        provider: input.llmProvider,
+        model: input.llmModel
+      };
+      await runFinalReportAdvice({ job, traceStore: weeklyReportTraceStore,
+        callModel: (prompt, options) => callWeeklyReportAgentModel(prompt, {
+          ...options, llm: requestLlm
+        }) });
+    } finally {
+      activeAdviceTraces.delete(job.traceId);
+    }
+  },
   execute: async (input, context) => {
     const nextModelUsageTraceName = createModelUsageTraceNameFactory();
     const requestLlm = {
@@ -4536,7 +4554,7 @@ const handleWeeklyReportJobsRequest = async (request, response, url) => {
       return;
     }
 
-    const match = pathname.match(/^\/api\/reading-list\/jobs\/([^/]+)(?:\/(trace|result|cancel|decision))?$/);
+    const match = pathname.match(/^\/api\/reading-list\/jobs\/([^/]+)(?:\/(trace|result|advice|cancel|decision))?$/);
     if (!match) {
       sendJson(response, 404, { error: "READING_LIST_JOB_NOT_FOUND" });
       return;
@@ -4590,6 +4608,17 @@ const handleWeeklyReportJobsRequest = async (request, response, url) => {
         error: job.error,
         markdown: trace?.resultMarkdown || ""
       });
+      return;
+    }
+    if (action === "advice") {
+      if (request.method !== "GET") {
+        sendJson(response, 405, { error: "METHOD_NOT_ALLOWED" });
+        return;
+      }
+      sendJson(response, 200, await readFinalReportAdvice({
+        job, traceStore: weeklyReportTraceStore,
+        isActive: (traceId) => activeAdviceTraces.has(traceId)
+      }));
       return;
     }
     if (action === "cancel") {

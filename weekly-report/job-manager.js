@@ -11,6 +11,7 @@ import {
   normalizeManualReviewRequest
 } from "./manual-review.js";
 import { redactTraceValue } from "./trace-store.js";
+import { finalReportMarkdownSha256 } from "./final-report-advice-source.js";
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
@@ -110,7 +111,8 @@ export class WeeklyReportJobManager {
     jobsDir,
     traceStore,
     execute = async () => ({ state: "reject", reason: "not_implemented" }),
-    publish = async () => {}
+    publish = async () => {},
+    onPublished = null
   } = {}) {
     if (!String(jobsDir || "").trim()) {
       throw new TypeError("Weekly report jobsDir is required.");
@@ -124,6 +126,7 @@ export class WeeklyReportJobManager {
     this.traceStore = traceStore;
     this.execute = execute;
     this.publish = publish;
+    this.onPublished = onPublished;
     this.activeJob = null;
     this.jobs = new Map();
     this.abortControllers = new Map();
@@ -820,6 +823,24 @@ export class WeeklyReportJobManager {
     const completion = this.completions.get(jobId);
     completion?.resolve(publicJob(job));
     this.completions.delete(jobId);
+    if (job.state === "publish" && typeof this.onPublished === "function") {
+      void Promise.resolve().then(() => this.onPublished({
+        job: publicJob(job), input: publishInput
+      })).catch(() => this.traceStore.writeJson(job.traceId, "post-publication-advice", {
+        jobId: job.jobId,
+        traceId: job.traceId,
+        markdownSha256: finalReportMarkdownSha256(markdown),
+        evaluatorVersion: "1",
+        status: "incomplete",
+        reason: "advice_start_failed",
+        startedAt: job.completedAt,
+        completedAt: new Date().toISOString(),
+        callsUsed: 0,
+        checkedUnits: 0,
+        uncheckedUnits: 0,
+        findings: []
+      }).catch(() => undefined));
+    }
     return publicJob(job);
   }
 
