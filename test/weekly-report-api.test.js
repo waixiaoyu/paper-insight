@@ -340,7 +340,11 @@ test("首页和静态资源仍可访问", async () => {
   const html = await page.text();
   assert.match(html, /<link rel="stylesheet" href="\/styles\.css\?v=[^"]+">/);
   assert.match(html, /<script src="\/app\.js\?v=[^"]+" type="module"><\/script>/);
+  assert.match(html, /styles\.css\?v=post-advice-v2026-11-06/u);
+  assert.match(html, /app\.js\?v=post-advice-v2026-11-06/u);
   assert.match(html, /id="weeklyReportTraceDialog"/);
+  assert.match(html, /id="weeklyReportAdvice"/);
+  assert.ok(html.indexOf('id="weeklyReportAdvice"') > html.indexOf('id="readingListSteps"'));
   assert.match(html, /id="weeklyReportJobHealth"/);
   assert.match(html, /id="weeklyReportTraceReconnect"/);
   assert.match(html, /id="weeklyReportTraceRawList"/);
@@ -370,6 +374,10 @@ test("首页和静态资源仍可访问", async () => {
   assert.equal(app.status, 200);
   const source = await app.text();
   assert.match(source, /\/api\/reading-list\/jobs\/active/);
+  assert.match(source, /\/advice/);
+  assert.match(source, /report\.readingList\?\.jobId/);
+  assert.match(source, /renderWeeklyReportAdvice/);
+  assert.match(source, /\.textContent\s*=\s*item\.quote/);
   assert.match(source, /weekly-report-job/);
   assert.match(source, /weeklyReportTracePhases/);
   assert.match(source, /weeklyReportTraceEventText/);

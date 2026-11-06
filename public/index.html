@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Paper Insight</title>
-    <link rel="stylesheet" href="/styles.css?v=manual-review-scroll-v2026-10-08">
+    <link rel="stylesheet" href="/styles.css?v=post-advice-v2026-11-06">
   </head>
   <body>
     <dialog id="apiDialog" class="api-dialog">
@@ -262,6 +262,17 @@
               <ol id="readingListSourceList" class="reading-list-source-list"></ol>
             </div>
           </div>
+        </section>
+        <section id="weeklyReportAdvice" class="weekly-report-advice" aria-live="polite" hidden>
+          <div class="weekly-report-advice-heading">
+            <div>
+              <p class="weekly-report-advice-eyebrow">发布后辅助评估</p>
+              <strong id="weeklyReportAdviceTitle">准备读取评估结果</strong>
+            </div>
+            <span id="weeklyReportAdviceMeta"></span>
+          </div>
+          <p id="weeklyReportAdviceDetail">评估意见不会影响周报发布。</p>
+          <div id="weeklyReportAdviceFindings" class="weekly-report-advice-findings"></div>
         </section>
         <section class="reading-list-preview" aria-label="Markdown 预览">
           <div class="reading-list-preview-header">
@@ -557,6 +568,6 @@
       </article>
     </template>
 
-    <script src="/app.js?v=reading-list-scroll-v2-2026-10-08" type="module"></script>
+    <script src="/app.js?v=post-advice-v2026-11-06" type="module"></script>
   </body>
 </html>

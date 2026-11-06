@@ -13,6 +13,7 @@ import {
 } from "./candidate-expansion.js";
 import { formatDurationMs, formatElapsedSeconds } from "./duration-format.js";
 import { recommendationRetryAction } from "./recommendation-retry-policy.js";
+import { weeklyReportAdviceView } from "./weekly-report-advice-view.js";
 import {
   weeklyReportArtifactSummary,
   weeklyReportDisconnectedJob,
@@ -254,6 +255,11 @@ const elements = {
   readingListSourceToggle: $("#readingListSourceToggle"),
   readingListSourceList: $("#readingListSourceList"),
   readingListOutput: $("#readingListOutput"),
+  weeklyReportAdvice: $("#weeklyReportAdvice"),
+  weeklyReportAdviceTitle: $("#weeklyReportAdviceTitle"),
+  weeklyReportAdviceMeta: $("#weeklyReportAdviceMeta"),
+  weeklyReportAdviceDetail: $("#weeklyReportAdviceDetail"),
+  weeklyReportAdviceFindings: $("#weeklyReportAdviceFindings"),
   readingListClose: $("#readingListClose"),
   readingListRegenerate: $("#readingListRegenerate"),
   readingListDownload: $("#readingListDownload"),
@@ -402,6 +408,7 @@ const state = {
   readingListStartedAt: 0,
   readingListJobId: "",
   readingListJobMonitor: null,
+  readingListAdviceMonitor: null,
   readingListLatestJob: null,
   readingListTrace: null,
   manualReviewSelectedItemId: "",
@@ -3317,6 +3324,8 @@ function openReadingListDialog(report = state.currentReport) {
     elements.readingListDialog.showModal();
   }
 
+  startWeeklyReportAdviceMonitoring(report.readingList?.jobId || "");
+
   window.requestAnimationFrame(adjustReadingListOutputHeight);
 }
 
@@ -3444,6 +3453,86 @@ async function readWeeklyReportJobResponse(path, options) {
   }
 
   return data;
+}
+
+function renderWeeklyReportAdvice(record) {
+  if (!elements.weeklyReportAdvice) return;
+  const view = weeklyReportAdviceView(record);
+  elements.weeklyReportAdvice.hidden = false;
+  elements.weeklyReportAdvice.dataset.status = view.status;
+  elements.weeklyReportAdviceTitle.textContent = view.title;
+  elements.weeklyReportAdviceMeta.textContent = view.meta;
+  elements.weeklyReportAdviceDetail.textContent = view.detail;
+  elements.weeklyReportAdviceFindings.textContent = "";
+  view.findings.forEach((item, index) => {
+    const article = document.createElement("article");
+    article.className = "weekly-report-advice-finding";
+    const title = document.createElement("strong");
+    title.textContent = `${index + 1}. ${item.levelLabel} · ${(item.paperIds || []).join("、")}`;
+    const quote = document.createElement("q");
+    quote.textContent = item.quote;
+    const quoteLine = document.createElement("p");
+    quoteLine.append(quote);
+    const reason = document.createElement("p");
+    reason.textContent = `原因：${item.reason || "未提供原因。"}`;
+    const suggestion = document.createElement("p");
+    suggestion.textContent = `建议：${item.suggestedEdit || "请核对原文。"}`;
+    article.append(title, quoteLine, reason, suggestion);
+    if (item.sources.length) {
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = `查看局部原文证据（${item.sources.length} 处）`;
+      details.append(summary);
+      item.sources.forEach((source) => {
+        const section = document.createElement("div");
+        section.className = "weekly-report-advice-source";
+        const heading = document.createElement("strong");
+        heading.textContent = `论文 ${source.paperId || "-"} · ${source.section || "原文"}`;
+        const excerpt = document.createElement("p");
+        excerpt.textContent = source.excerpt || "没有保存证据摘录。";
+        section.append(heading, excerpt);
+        details.append(section);
+      });
+      article.append(details);
+    }
+    elements.weeklyReportAdviceFindings.append(article);
+  });
+}
+
+function stopWeeklyReportAdviceMonitoring() {
+  if (state.readingListAdviceMonitor) state.readingListAdviceMonitor.cancelled = true;
+  state.readingListAdviceMonitor = null;
+}
+
+function startWeeklyReportAdviceMonitoring(jobId, { expectNew = false } = {}) {
+  stopWeeklyReportAdviceMonitoring();
+  if (!jobId || !elements.readingListDialog.open) {
+    if (elements.weeklyReportAdvice) elements.weeklyReportAdvice.hidden = true;
+    return;
+  }
+  const monitor = { jobId, cancelled: false };
+  state.readingListAdviceMonitor = monitor;
+  void (async () => {
+    let startupChecks = 0;
+    while (!monitor.cancelled && state.readingListJobId === jobId && elements.readingListDialog.open) {
+      let record;
+      try {
+        record = await readWeeklyReportJobResponse(
+          `/api/reading-list/jobs/${encodeURIComponent(jobId)}/advice`);
+      } catch {
+        if (!monitor.cancelled && state.readingListJobId === jobId) {
+          renderWeeklyReportAdvice({ status: "incomplete", reason: "connection_failed" });
+        }
+        break;
+      }
+      if (monitor.cancelled || state.readingListJobId !== jobId) break;
+      renderWeeklyReportAdvice(record);
+      if (record.status !== "running"
+        && !(expectNew && record.status === "not_started" && startupChecks++ < 5)) break;
+      await waitForReadingListStep(2000);
+    }
+    if (state.readingListAdviceMonitor === monitor) state.readingListAdviceMonitor = null;
+  })();
 }
 
 function rememberWeeklyReportJob(job) {
@@ -3580,6 +3669,7 @@ async function finishWeeklyReportJob(job, report, settings = {}) {
   });
   adjustReadingListOutputHeight();
   elements.generateReadingList.textContent = "查看发布版周报";
+  startWeeklyReportAdviceMonitoring(finalJob.jobId, { expectNew: true });
   return updatedReport;
 }
 
@@ -3861,12 +3951,17 @@ async function generateReadingListForReport(report = state.currentReport, { forc
       })
     });
     state.readingListJobId = job.jobId;
+    stopWeeklyReportAdviceMonitoring();
+    if (elements.weeklyReportAdvice) elements.weeklyReportAdvice.hidden = true;
     rememberWeeklyReportJob(job);
     targetReport = state.reports.find((item) => item.key === job.reportKey) || report;
     previousReadingList = targetReport.readingList?.markdown ? { ...targetReport.readingList } : null;
 
     if (targetReport.key !== report.key) {
       openReadingListDialog(targetReport);
+      state.readingListJobId = job.jobId;
+      stopWeeklyReportAdviceMonitoring();
+      if (elements.weeklyReportAdvice) elements.weeklyReportAdvice.hidden = true;
       setReadingListBusy(true);
       showStatus("全局已有另一个周报任务运行，已切换到该任务。", "warning");
     }
@@ -5741,6 +5836,7 @@ elements.readingListMaxSelected?.addEventListener("input", () => {
 });
 
 elements.readingListClose.addEventListener("click", () => {
+  stopWeeklyReportAdviceMonitoring();
   resetReadingListTimer();
   resetReadingListStatusTimer();
   if (elements.readingListDialog.open) {
@@ -5749,9 +5845,12 @@ elements.readingListClose.addEventListener("click", () => {
 });
 
 elements.readingListDialog.addEventListener("cancel", () => {
+  stopWeeklyReportAdviceMonitoring();
   resetReadingListTimer();
   resetReadingListStatusTimer();
 });
+
+elements.readingListDialog.addEventListener("close", stopWeeklyReportAdviceMonitoring);
 
 window.addEventListener("resize", () => {
   if (elements.readingListDialog.open) {
