@@ -10,7 +10,7 @@
 
 采用服务端发布完成回调。浏览器触发方案会因关页而中断；独立持久任务队列在当前单用户应用中增加不必要的运行复杂度。现有 `WeeklyReportJobManager` 在周报发布稿、Trace 和 Job 均持久化成功后，启动独立的辅助评估任务，不等待模型调用完成即可返回已发布结果。回调的任何异常只改变辅助评估状态，不能抛回周报发布链路。
 
-在最终装配阶段保存一个 `final-advice-source` Trace 工件，记录该轮最终入选论文、逐篇稿件及最终 Markdown 的摘要。再次装配会覆盖该工件，故管理员修正后的最终稿对应最新工件；评估开始前仍必须验证工件 Markdown 摘要与已发布 `result.md` 完全一致。证据来自同一 Trace 的 `evidence-artifacts`，并沿用现有论文身份、来源编号和输入上限校验。来源不完整、版本不符或身份不一致时，只保存“评估未完成”的原因，绝不退回旧工件猜测。
+在最终装配阶段尽力保存一个 `final-advice-source` Trace 工件，记录该轮最终入选论文、逐篇稿件及最终 Markdown 的摘要；该辅助工件保存失败不能拒绝周报发布。再次装配会覆盖该工件，故管理员修正后的最终稿对应最新工件；评估开始前仍必须验证工件 Markdown 摘要与已发布 `result.md` 完全一致。证据来自同一 Trace 的 `evidence-artifacts`，并沿用现有论文身份、来源编号和输入上限校验。来源不完整、版本不符或身份不一致时，只保存“评估未完成”的原因，绝不退回旧工件猜测。
 
 辅助评估按现有 `extractFinalReportClaimUnits` → `splitFinalReportClaimSpans` → `inventoryFinalReportClaimUnit` → `evaluateBatchedFinalReportClaimUnit` 顺序处理导读、研究观察和趋势段落。只运行合批辅助评估，不运行离线对照脚本的旧首评、重复轮次或标签评分。逐段顺序调用，最多同时一个评估模型请求；整份周报最多 30 次模型调用，达到上限则保存已完成意见并标记“未完成”，不把未检查内容当作通过。
 
