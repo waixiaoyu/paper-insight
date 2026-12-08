@@ -148,6 +148,16 @@ test("Report Semantic QA prompt contains compact selected artifacts but no origi
   assert.doesNotMatch(serialized, /selectionReason|thresholdMet/);
 });
 
+test("Report Semantic QA checks every paper named in an introduction group", () => {
+  const prompt = JSON.parse(buildReportSemanticQaPrompt({
+    report, editorialPlan, headTailDraft, selectedItems, paperDrafts
+  }));
+
+  assert.match(prompt.requiredChecks.introductionGrounded, /each paper named in a group/i);
+  assert.match(prompt.rules.join(" "), /one-time generation.*iterative search/i);
+  assert.match(prompt.rules.join(" "), /unsupported shared lifecycle.*introduction/i);
+});
+
 test("Report Semantic QA receives distinct validated mechanisms and results before judging a shared observation", () => {
   const cohort = [selectedItemFor("2610.18457", 1), selectedItemFor("2610.20780", 2)];
   const drafts = cohort.map((item, index) => paperDraftFor(item.paper.id, index + 1));

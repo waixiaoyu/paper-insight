@@ -194,6 +194,20 @@ test("Editorial Plan prompt uses bound excerpts as its only factual input", () =
   assert.doesNotMatch(prompt, /LONG_ORIGINAL_TEXT|LONG_SECTION|ABSTRACT_MUST|OLD_TITLE_MUST|Constraint validation is the reusable method signal|The method is valuable but evidence is simulation-only|The final score and tier are consistent|"score":100|"score":99|fallback/);
 });
 
+test("mixed papers are not forced into one generation stage or vague output category", () => {
+  const editorialRules = JSON.parse(buildEditorialPlanPrompt({ selectedItems })).rules.join(" ");
+  const headTailRules = JSON.parse(buildHeadTailPrompt({
+    editorialPlan: validPlan(), selectedItems, paperDrafts
+  })).rules.join(" ");
+
+  assert.match(editorialRules, /one-time generation.*iterative search/i);
+  assert.match(editorialRules, /name the concrete model, code, or system.*executable artifact/i);
+  assert.match(editorialRules, /zero cross-paper observations.*separate paper findings/i);
+  assert.match(headTailRules, /do not inherit an unsupported topic grouping/i);
+  assert.match(headTailRules, /one-time generation.*iterative search/i);
+  assert.match(headTailRules, /name the concrete model, code, or system.*executable artifact/i);
+});
+
 test("a valid Editorial Plan passes multi-paper trend, observation, refs, and reading-order validation", () => {
   const validation = validateEditorialPlan(validPlan(), { selectedItems });
 
