@@ -63,6 +63,6 @@
 - [x] Run targeted tests and confirm red.
 - [x] Update new-mode prompts, templates, headings, and readers; leave historical samples and internal identifiers alone.
 - [x] Run `npm run check`, inspect `git diff --check`, then commit the implementation changes.
-- [ ] Restart the local service after the existing administrator-review job reaches a terminal state.
+- [x] Restart the local service at the administrator's request; the old job was marked interrupted and the new service is healthy.
 
-The local server currently has an older running report job awaiting administrator review. Do not restart that service until the job finishes or the administrator chooses to end it; this does not block committing the implementation.
+The old administrator-review job was still running when the restart was requested. After restart it is retained as `reject` with reason `agent_interrupted`; no active job remains, so the administrator can create a new report.
