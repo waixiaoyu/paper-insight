@@ -791,7 +791,7 @@ function interestCalibrationForPaper(paper = {}) {
 }
 
 function candidateLimitValue() {
-  return Math.max(5, Math.min(candidateBatchMax, Number(elements.limitInput.value) || 10));
+  return Math.max(5, Math.min(candidateBatchMax, Number(elements.limitInput.value) || 20));
 }
 
 function minRecommendedValue() {
@@ -1316,6 +1316,12 @@ function weekOfMonth(value = new Date()) {
   return Math.floor((safeDate.getDate() - 1) / 7) + 1;
 }
 
+function halfOfMonth(value = new Date()) {
+  const date = new Date(value);
+  const safeDate = Number.isNaN(date.getTime()) ? new Date() : date;
+  return safeDate.getDate() <= 15 ? 1 : 2;
+}
+
 function reportTitle() {
   return `${dateTimeFormatter.format(new Date())} 推荐列表`;
 }
@@ -1324,7 +1330,7 @@ function readingListTitle(report = state.currentReport) {
   const date = new Date(report?.createdAt || new Date());
   const safeDate = Number.isNaN(date.getTime()) ? new Date() : date;
   const shortYear = String(safeDate.getFullYear()).slice(-2);
-  return `${readingListTitlePrefix}${shortYear}年${safeDate.getMonth() + 1}月第${weekOfMonth(safeDate)}周阅读清单：待生成观点`;
+  return `${readingListTitlePrefix}${shortYear}年${safeDate.getMonth() + 1}月${halfOfMonth(safeDate) === 1 ? "上半月" : "下半月"}阅读清单：待生成观点`;
 }
 
 function setActiveView(name) {
@@ -2551,7 +2557,7 @@ function readingListMetadata(report = state.currentReport) {
     title: readingListTitle(report),
     date: isoDate(safeDate),
     month: `${year}-${String(month).padStart(2, "0")}`,
-    weekOfMonth: weekOfMonth(safeDate),
+    halfOfMonth: halfOfMonth(safeDate),
     weekStart: range.start.toISOString(),
     weekEnd: range.end.toISOString()
   };
@@ -3092,11 +3098,11 @@ function defaultReadingListMinSelected(report = state.currentReport) {
     return Math.max(1, Math.min(20, Math.round(Number(saved))));
   }
 
-  return 3;
+  return 6;
 }
 
 function defaultReadingListMaxSelected() {
-  return 5;
+  return 10;
 }
 
 function readingListCandidateFloor() {
@@ -3108,11 +3114,11 @@ function readingListReviewThreshold() {
 }
 
 function readingListMinSelectedCount() {
-  return Math.max(1, Math.min(20, Math.round(Number(elements.readingListMinSelected?.value) || 3)));
+  return Math.max(1, Math.min(20, Math.round(Number(elements.readingListMinSelected?.value) || 6)));
 }
 
 function readingListMaxSelectedCount() {
-  return Math.max(3, Math.min(20, Math.round(Number(elements.readingListMaxSelected?.value) || 5)));
+  return Math.max(3, Math.min(20, Math.round(Number(elements.readingListMaxSelected?.value) || 10)));
 }
 
 function readingListCandidatePapers(report = state.currentReport) {
@@ -3620,8 +3626,8 @@ function savePublishedWeeklyReport(report, job, payload, settings = {}) {
       reviewedPaperCount: counts.reviewed || 0,
       reviewSkippedCount: 0,
       reviewScoreThreshold: settings.reviewScoreThreshold ?? defaultReadingListReviewThreshold(report),
-      minSelectedCount: job.options?.minSelectedCount || settings.minSelectedCount || 3,
-      maxSelectedCount: job.options?.maxSelectedCount || settings.maxSelectedCount || 5,
+      minSelectedCount: job.options?.minSelectedCount || settings.minSelectedCount || 6,
+      maxSelectedCount: job.options?.maxSelectedCount || settings.maxSelectedCount || 10,
       thresholdSelectedCount: paperCount,
       fallbackSelectedCount: 0,
       reviewBeforeGenerate: true,

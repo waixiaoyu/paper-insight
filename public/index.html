@@ -222,13 +222,13 @@
             </label>
             <label class="reading-list-number">
               <span>达标篇数目标</span>
-              <input id="readingListMinSelected" type="number" min="1" max="20" value="3" step="1">
+              <input id="readingListMinSelected" type="number" min="1" max="20" value="6" step="1">
               <em>达标不足时继续评审增补候选；不会用低于阈值的论文补足</em>
             </label>
             <label class="reading-list-number">
               <span>本期最多发布几篇</span>
-              <input id="readingListMaxSelected" type="number" min="3" max="20" value="5" step="1">
-              <em>默认 5 篇；达到阈值的论文超过上限时只发布最终评分最高的论文</em>
+              <input id="readingListMaxSelected" type="number" min="3" max="20" value="10" step="1">
+              <em>默认 10 篇；达到阈值的论文超过上限时只发布最终评分最高的论文</em>
             </label>
           </div>
           <p id="readingListReviewPreview" class="reading-list-review-preview">等待选择周报候选。</p>
@@ -392,11 +392,11 @@
           <div class="form-row">
             <label class="field">
               <span>候选目标数</span>
-              <input id="limit" name="limit" type="number" min="5" max="100" value="10" step="5">
+              <input id="limit" name="limit" type="number" min="5" max="100" value="20" step="5">
             </label>
             <label class="field">
               <span>最低达标数</span>
-              <input id="minRecommended" name="minRecommended" type="number" min="0" max="100" value="3" step="1">
+              <input id="minRecommended" name="minRecommended" type="number" min="0" max="100" value="6" step="1">
             </label>
             <label class="field">
               <span>推荐阈值</span>
@@ -408,8 +408,8 @@
           <label class="field">
             <span>时间范围</span>
             <select id="dateWindow" name="days">
-              <option value="7" selected>最近 7 天</option>
-              <option value="14">最近 14 天</option>
+              <option value="7">最近 7 天</option>
+              <option value="14" selected>最近 14 天</option>
               <option value="30">最近 30 天</option>
               <option value="0">不限时间</option>
             </select>

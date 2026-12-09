@@ -367,7 +367,11 @@ test("首页和静态资源仍可访问", async () => {
   assert.match(html, /id="weeklyReportManualEvidenceReview"/);
   assert.match(html, /确认范围，抓取原文，排除无法支撑写作的论文。/);
   assert.match(html, /本期最多发布几篇/);
-  assert.match(html, /id="readingListMaxSelected"[^>]*value="5"/);
+  assert.match(html, /id="readingListMaxSelected"[^>]*value="10"/);
+  assert.match(html, /id="readingListMinSelected"[^>]*value="6"/);
+  assert.match(html, /id="limit"[^>]*value="20"/);
+  assert.match(html, /id="minRecommended"[^>]*value="6"/);
+  assert.match(html, /<option value="14" selected>最近 14 天<\/option>/);
   assert.match(html, /候选目标数/);
 
   const app = await fetch(`${baseUrl}/app.js`);
@@ -385,8 +389,9 @@ test("首页和静态资源仍可访问", async () => {
   assert.match(source, /connectionInterrupted: true/);
   assert.match(source, /weeklyReportDisconnectedJob/);
   assert.match(source, /weeklyReportRequestRetryable/);
-  assert.match(source, /function defaultReadingListMaxSelected\([^)]*\)\s*{\s*return 5;\s*}/);
-  assert.match(source, /readingListMaxSelectedCount[\s\S]*?\|\| 5/);
+  assert.match(source, /function defaultReadingListMaxSelected\([^)]*\)\s*{\s*return 10;\s*}/);
+  assert.match(source, /readingListMaxSelectedCount[\s\S]*?\|\| 10/);
+  assert.match(source, /halfOfMonth: halfOfMonth\(safeDate\)/);
   assert.match(source, /from "\.\/candidate-expansion\.js"/);
   assert.match(source, /expandCandidateBatches\(/);
   assert.match(source, /candidateExpansionNotice\(/);
