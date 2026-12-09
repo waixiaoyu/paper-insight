@@ -138,8 +138,8 @@ export const prepareReadingListCandidatePool = ({
 
 export const selectReadingListPapers = (papers, {
   threshold = 70,
-  minSelectedCount = 3,
-  maxSelectedCount = 5
+  minSelectedCount = 6,
+  maxSelectedCount = 10
 } = {}) => {
   const sorted = [...(Array.isArray(papers) ? papers : [])].sort((a, b) => (
     Number(b?.readingListReview?.score || 0) - Number(a?.readingListReview?.score || 0)
@@ -163,11 +163,11 @@ export const selectReadingListPapers = (papers, {
   const requestedMaximum = Number(maxSelectedCount);
   const normalizedMaximum = Number.isFinite(requestedMaximum)
     ? Math.min(Math.max(Math.trunc(requestedMaximum), 3), 20)
-    : 5;
+    : 10;
   const requestedMinimum = Number(minSelectedCount);
   const normalizedMinimum = Number.isFinite(requestedMinimum)
     ? Math.min(Math.max(Math.trunc(requestedMinimum), 1), 20)
-    : 3;
+    : 6;
   const maximum = unique.length
     ? Math.min(unique.length, normalizedMaximum)
     : 0;
@@ -255,8 +255,8 @@ const compareCalibratedItems = (left, right) => (
 
 export const selectCalibratedPapers = (items, {
   threshold = 70,
-  minSelectedCount = 3,
-  maxSelectedCount = 5,
+  minSelectedCount = 6,
+  maxSelectedCount = 10,
   adminSelectionOverrides = []
 } = {}) => {
   const candidates = Array.isArray(items) ? items : [];
@@ -267,11 +267,11 @@ export const selectCalibratedPapers = (items, {
   const requestedMaximum = Number(maxSelectedCount);
   const normalizedMaximum = Number.isFinite(requestedMaximum)
     ? Math.min(Math.max(Math.trunc(requestedMaximum), 3), 20)
-    : 5;
+    : 10;
   const requestedMinimum = Number(minSelectedCount);
   const normalizedMinimum = Number.isFinite(requestedMinimum)
     ? Math.min(Math.max(Math.trunc(requestedMinimum), 1), normalizedMaximum)
-    : Math.min(3, normalizedMaximum);
+    : Math.min(6, normalizedMaximum);
   const eligible = [];
   const ineligible = [];
   const seen = new Set();

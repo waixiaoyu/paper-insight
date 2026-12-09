@@ -1250,7 +1250,7 @@ const headTailPaper = (item = {}, paperDrafts = []) => {
 };
 
 const headTailOutputSchema = {
-  titleAngle: "Specific 12-32 character academic descriptive title used after the deterministic weekly title prefix",
+  titleAngle: "Specific 12-32 character academic descriptive title used after the deterministic report title prefix",
   description: "Concise report description, at most 55 characters",
   tags: ["one to five concise reader-facing topic tags"],
   reportIntroduction: "Grounded report introduction",
@@ -1317,6 +1317,7 @@ const headTailRules = [
 
 const baseHeadTailPayload = ({
   task,
+  reportMeta = {},
   editorialPlan = {},
   selectedItems = [],
   paperDrafts = []
@@ -1329,9 +1330,17 @@ const baseHeadTailPayload = ({
   )),
   publicationConstraints: {
     titleAngleUnicodeCharacters: { minimum: 12, maximum: 32, preferredMinimum: 14, preferredMaximum: 24 },
-    descriptionUnicodeCharacters: { maximum: 55 }
+    descriptionUnicodeCharacters: { maximum: 55 },
+    ...([1, 2].includes(Number(reportMeta.halfOfMonth))
+      ? { period: { kind: "half_month", label: Number(reportMeta.halfOfMonth) === 1 ? "上半月" : "下半月" } }
+      : {})
   },
-  rules: headTailRules,
+  rules: [
+    ...headTailRules,
+    ...([1, 2].includes(Number(reportMeta.halfOfMonth))
+      ? ["This is an 上半月/下半月 issue. Describe the period as 本期, not 本周. Do not claim every selected paper was published within this calendar half-month."]
+      : [])
+  ],
   outputSchema: headTailOutputSchema
 });
 

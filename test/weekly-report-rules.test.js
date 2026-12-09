@@ -617,7 +617,7 @@ test("new Selection enforces maxSelectedCount with deterministic calibrated orde
   assert.equal(result.notSelected[0].selection.selectionReason, "max_selected_count");
 });
 
-test("new Selection defaults to the five highest calibrated papers", () => {
+test("new Selection defaults to the ten highest calibrated papers", () => {
   const result = selectCalibratedPapers([
     calibratedItem("paper-91", 91, "must_read"),
     calibratedItem("paper-89", 89, "must_read"),
@@ -625,20 +625,23 @@ test("new Selection defaults to the five highest calibrated papers", () => {
     calibratedItem("paper-85", 85, "worth_reading"),
     calibratedItem("paper-83", 83, "skim"),
     calibratedItem("paper-81", 81, "skim"),
-    calibratedItem("paper-79", 79, "background_only")
-  ], { threshold: 70, minSelectedCount: 3 });
+    calibratedItem("paper-79", 79, "background_only"),
+    calibratedItem("paper-77", 77, "background_only"),
+    calibratedItem("paper-75", 75, "background_only"),
+    calibratedItem("paper-73", 73, "background_only"),
+    calibratedItem("paper-71", 71, "background_only")
+  ], { threshold: 70 });
 
   assert.deepEqual(result.selected.map((item) => item.paper.id), [
     "paper-91",
     "paper-89",
     "paper-87",
     "paper-85",
-    "paper-83"
+    "paper-83", "paper-81", "paper-79", "paper-77", "paper-75", "paper-73"
   ]);
-  assert.deepEqual(result.notSelected.map((item) => item.selection.selectionReason), [
-    "max_selected_count",
-    "max_selected_count"
-  ]);
+  assert.deepEqual(result.notSelected.map((item) => item.selection.selectionReason), ["max_selected_count"]);
+  assert.equal(result.minSelectedCount, 6);
+  assert.equal(result.maxSelectedCount, 10);
 });
 
 test("new Selection excludes papers without a converged calibrationResult", () => {

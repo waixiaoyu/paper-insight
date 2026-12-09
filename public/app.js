@@ -15,6 +15,7 @@ import { formatDurationMs, formatElapsedSeconds } from "./duration-format.js";
 import { recommendationRetryAction } from "./recommendation-retry-policy.js";
 import { weeklyReportAdviceView } from "./weekly-report-advice-view.js";
 import {
+  readingListActionLabel,
   weeklyReportArtifactSummary,
   weeklyReportDisconnectedJob,
   weeklyReportHealthState,
@@ -2551,15 +2552,12 @@ function readingListMetadata(report = state.currentReport) {
   const safeDate = Number.isNaN(date.getTime()) ? new Date() : date;
   const year = safeDate.getFullYear();
   const month = safeDate.getMonth() + 1;
-  const range = reportWeekRange(report);
 
   return {
     title: readingListTitle(report),
     date: isoDate(safeDate),
     month: `${year}-${String(month).padStart(2, "0")}`,
-    halfOfMonth: halfOfMonth(safeDate),
-    weekStart: range.start.toISOString(),
-    weekEnd: range.end.toISOString()
+    halfOfMonth: halfOfMonth(safeDate)
   };
 }
 
@@ -3181,7 +3179,7 @@ function updateReadingListReviewPreview(report = state.currentReadingListReport 
 
   if (elements.readingListReviewPreview) {
     const effectiveMin = visibleRecommendedCount ? Math.min(minSelected, visibleRecommendedCount) : 0;
-    const scopeText = `当前推荐列表共 ${total} 篇，周报会使用其中所有未隐藏的推荐论文，不按发表时间排除`;
+    const scopeText = `当前推荐列表共 ${total} 篇，双周报会使用其中所有未隐藏的推荐论文，不按发表时间排除`;
     elements.readingListReviewPreview.textContent = `${scopeText}；按候选下限 ${floor} 分取 ${candidateCount} 篇进入主池，其余可见推荐作为增补池。若达到 ${threshold} 分的论文不足 ${minSelected} 篇，将继续评审增补候选；候选耗尽后按实际达标数量发布，最终不超过 ${maxSelected} 篇。`;
   }
 }
@@ -3306,16 +3304,16 @@ function openReadingListDialog(report = state.currentReport) {
   const generatedStatus = readingListGeneratedStatus(report.readingList, paperCount);
   elements.readingListStatus.textContent = report.readingList?.generatedAt
     ? generatedStatus
-    : "先确认周报候选范围和入选阈值，再开始全文复评与生成。";
+    : "先确认双周报候选范围和入选阈值，再开始全文复评与生成。";
   elements.readingListRegenerate.textContent = report.readingList?.markdown
     ? "重新生成"
-    : "开始生成周报";
+    : "开始生成双周报";
   setReadingListProgress(
     report.readingList?.markdown ? "ready" : "idle",
     report.readingList?.markdown ? "已生成" : "等待生成",
     report.readingList?.markdown
       ? "可以复制 Markdown，或点击“重新生成”刷新内容。"
-      : "确认候选和阈值后，点击“开始生成周报”。",
+      : "确认候选和阈值后，点击“开始生成双周报”。",
     {
       step: report.readingList?.markdown ? "save" : "",
       meta: report.readingList?.markdown
@@ -3675,7 +3673,7 @@ async function finishWeeklyReportJob(job, report, settings = {}) {
     meta: `${formatElapsedSeconds(weeklyReportJobElapsed(finalJob))} · ${updatedReport.readingList.paperCount} 篇 · 发布`
   });
   adjustReadingListOutputHeight();
-  elements.generateReadingList.textContent = "查看发布版周报";
+  elements.generateReadingList.textContent = readingListActionLabel(updatedReport.readingList);
   startWeeklyReportAdviceMonitoring(finalJob.jobId, { expectNew: true });
   return updatedReport;
 }
@@ -3860,7 +3858,7 @@ async function generateReadingListForReportLegacy(report = state.currentReport, 
       meta: `${formatElapsedSeconds(secondsSince(state.readingListStartedAt))} · ${updatedReport.readingList.paperCount} 篇 · ${updatedReport.readingList.requiresManualReview ? "待复核" : "完成"}`
     });
     adjustReadingListOutputHeight();
-    elements.generateReadingList.textContent = "查看发布版周报";
+    elements.generateReadingList.textContent = readingListActionLabel(updatedReport.readingList);
     showStatus(
       updatedReport.readingList.requiresManualReview
         ? "发布版阅读清单已生成，但 LLM 语义评审建议人工复核后再发布。"
@@ -5333,7 +5331,7 @@ function openReport(report, options = {}) {
   const rangePapers = counts.recommended.length ? counts.recommended : counts.all;
   const rangeLabel = counts.recommended.length ? "推荐论文时间范围" : "候选论文时间范围";
   elements.generateReadingList.disabled = !counts.all.length || state.taskLocked;
-  elements.generateReadingList.textContent = report.readingList?.markdown ? "查看发布版周报" : "准备生成周报";
+  elements.generateReadingList.textContent = readingListActionLabel(report.readingList);
   setReadingListUseOriginalText(report.readingList?.useOriginalText ?? true);
 
   setHeader({

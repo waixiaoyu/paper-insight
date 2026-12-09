@@ -2,7 +2,7 @@ import { internalProcessWarnings } from "./internal-process-policy.js";
 
 const REQUIRED_SECTIONS = [
   ["报告导读"],
-  ["本周研究观察", "本周趋势判断"],
+  ["本期研究观察", "本周研究观察", "本周趋势判断"],
   ["推荐阅读顺序"],
   ["完整论文清单"]
 ];
@@ -223,6 +223,12 @@ export const validateWeeklyReportMarkdown = ({
 
   if (!yamlTitle) {
     errors.push("YAML 缺少 title。");
+  } else if (report.halfOfMonth) {
+    const [year, month] = String(report.month || String(report.date || "").slice(0, 7)).split("-");
+    const expectedPrefix = `【精选论文】${String(year || "").slice(-2)}年${Number(month)}月${Number(report.halfOfMonth) === 1 ? "上" : "下"}半月阅读清单：`;
+    if (![1, 2].includes(Number(report.halfOfMonth)) || !yamlTitle.startsWith(expectedPrefix)) {
+      errors.push("YAML title 与半月报告期次不一致。");
+    }
   } else if (!/^【精选论文】\d{2}年\d{1,2}月第\d{1,2}周阅读清单：/.test(yamlTitle)) {
     errors.push("YAML title 不符合精选论文周报标题格式。");
   }
@@ -243,6 +249,16 @@ export const validateWeeklyReportMarkdown = ({
 
   const yamlDate = frontmatterValue(frontmatter, "date");
 
+  if (report.halfOfMonth && /^\d{4}-\d{2}-\d{2}$/.test(String(report.date || ""))) {
+    const expectedHalf = Number(String(report.date).slice(-2)) <= 15 ? 1 : 2;
+    if (Number(report.halfOfMonth) !== expectedHalf) {
+      errors.push("报告半月期次与 date 不一致。");
+    }
+    if (report.month && String(report.month) !== String(report.date).slice(0, 7)) {
+      errors.push("报告 month 与 date 不一致。");
+    }
+  }
+
   if (!yamlDate) {
     errors.push("YAML 缺少 date。");
   } else if (report.date && yamlDate !== String(report.date)) {
@@ -257,12 +273,20 @@ export const validateWeeklyReportMarkdown = ({
     errors.push(`YAML month 应为 ${report.month}，实际为 ${yamlMonth}。`);
   }
 
-  const yamlWeekOfMonth = frontmatterValue(frontmatter, "week_of_month");
-
-  if (!/^\d+$/.test(yamlWeekOfMonth)) {
-    errors.push("YAML 缺少有效的 week_of_month。");
-  } else if (report.weekOfMonth && Number(yamlWeekOfMonth) !== Number(report.weekOfMonth)) {
-    errors.push(`YAML week_of_month 应为 ${report.weekOfMonth}，实际为 ${yamlWeekOfMonth}。`);
+  if (report.halfOfMonth) {
+    const yamlHalfOfMonth = frontmatterValue(frontmatter, "half_of_month");
+    if (!["1", "2"].includes(yamlHalfOfMonth)) {
+      errors.push("YAML 缺少有效的 half_of_month。");
+    } else if (Number(yamlHalfOfMonth) !== Number(report.halfOfMonth)) {
+      errors.push(`YAML half_of_month 应为 ${report.halfOfMonth}，实际为 ${yamlHalfOfMonth}。`);
+    }
+  } else {
+    const yamlWeekOfMonth = frontmatterValue(frontmatter, "week_of_month");
+    if (!/^\d+$/.test(yamlWeekOfMonth)) {
+      errors.push("YAML 缺少有效的 week_of_month。");
+    } else if (report.weekOfMonth && Number(yamlWeekOfMonth) !== Number(report.weekOfMonth)) {
+      errors.push(`YAML week_of_month 应为 ${report.weekOfMonth}，实际为 ${yamlWeekOfMonth}。`);
+    }
   }
 
   if (frontmatterValue(frontmatter, "category") !== "论文周报") {
@@ -427,13 +451,14 @@ export const validateWeeklyReportMarkdown = ({
     }
   });
 
-  const mustReadBody = sectionBody(text, "本周必读");
+  const mustReadLabel = report.halfOfMonth ? "本期必读" : "本周必读";
+  const mustReadBody = sectionBody(text, mustReadLabel);
   const fallbackInMustRead = selectedPapers
     .filter((paper) => paper?.readingListReview?.selectionReason === "fallback")
     .filter((paper) => paperMentioned(mustReadBody, paper));
 
   if (fallbackInMustRead.length) {
-    errors.push(`保底论文不能进入「本周必读」：${fallbackInMustRead.map((paper) => paper.title || paper.id).join("、")}。`);
+    errors.push(`保底论文不能进入「${mustReadLabel}」：${fallbackInMustRead.map((paper) => paper.title || paper.id).join("、")}。`);
   }
 
   internalProcessWarnings(text, { path: "report.markdown" })

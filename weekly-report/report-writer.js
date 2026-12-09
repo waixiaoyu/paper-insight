@@ -1320,14 +1320,18 @@ const reportMetadata = (value = {}) => {
       code: "READING_LIST_ASSEMBLY_METADATA_INVALID"
     });
   }
-  const month = /^\d{4}-\d{2}$/.test(String(value.month || ""))
-    ? String(value.month)
-    : date.slice(0, 7);
   const suppliedWeek = Number(value.weekOfMonth);
+  const suppliedHalf = Number(value.halfOfMonth);
+  const halfOfMonth = [1, 2].includes(suppliedHalf) ? Number(date.slice(-2)) <= 15 ? 1 : 2 : null;
+  const month = halfOfMonth
+    ? date.slice(0, 7)
+    : /^\d{4}-\d{2}$/.test(String(value.month || ""))
+      ? String(value.month)
+      : date.slice(0, 7);
   const weekOfMonth = Number.isInteger(suppliedWeek) && suppliedWeek >= 1 && suppliedWeek <= 6
     ? suppliedWeek
     : Math.min(Math.max(Math.ceil(Number(date.slice(-2)) / 7), 1), 6);
-  return { date, month, weekOfMonth };
+  return halfOfMonth ? { date, month, halfOfMonth } : { date, month, weekOfMonth };
 };
 
 const rankedSelectedItems = (selectedItems) => (Array.isArray(selectedItems) ? selectedItems : [])
@@ -1526,7 +1530,10 @@ const paperMarkdownBlock = (item, draft, displayRank) => {
 
 const titleForReport = (meta, titleAngle) => {
   const [year, month] = meta.month.split("-").map(Number);
-  return `【精选论文】${String(year).slice(-2)}年${month}月第${meta.weekOfMonth}周阅读清单：${assemblyText(titleAngle, 200)}`;
+  const issue = meta.halfOfMonth
+    ? `${meta.halfOfMonth === 1 ? "上" : "下"}半月`
+    : `第${meta.weekOfMonth}周`;
+  return `【精选论文】${String(year).slice(-2)}年${month}月${issue}阅读清单：${assemblyText(titleAngle, 200)}`;
 };
 
 export const assembleWeeklyReportMarkdown = ({
@@ -1536,13 +1543,17 @@ export const assembleWeeklyReportMarkdown = ({
   headTailDraft = {}
 } = {}) => {
   const meta = reportMetadata(suppliedReportMeta);
+  const periodText = (value, max) => {
+    const text = assemblyText(value, max);
+    return meta.halfOfMonth ? text.replaceAll("本周", "本期") : text;
+  };
   const { rankedItems, draftById } = validateAssemblyArtifacts({
     selectedItems,
     paperDrafts,
     headTailDraft
   });
-  const titleAngle = assemblyText(headTailDraft?.titleAngle, 200);
-  const description = assemblyText(headTailDraft?.description, 500);
+  const titleAngle = periodText(headTailDraft?.titleAngle, 200);
+  const description = periodText(headTailDraft?.description, 500);
   const tags = (Array.isArray(headTailDraft?.tags) ? headTailDraft.tags : [])
     .map((tag) => assemblyText(tag, 80)).filter(Boolean);
   if (!titleAngle || Array.from(titleAngle).length < 12 || Array.from(titleAngle).length > 32
@@ -1558,7 +1569,7 @@ export const assembleWeeklyReportMarkdown = ({
     `description: ${yamlQuoted(description)}`,
     `date: ${yamlQuoted(meta.date)}`,
     `month: ${yamlQuoted(meta.month)}`,
-    `week_of_month: ${meta.weekOfMonth}`,
+    ...(meta.halfOfMonth ? [`half_of_month: ${meta.halfOfMonth}`] : [`week_of_month: ${meta.weekOfMonth}`]),
     `category: ${yamlQuoted("论文周报")}`,
     "tags:",
     ...tags.map((tag) => `  - ${yamlQuoted(tag)}`),
@@ -1569,21 +1580,21 @@ export const assembleWeeklyReportMarkdown = ({
     "",
     "## 报告导读",
     "",
-    assemblyText(headTailDraft?.reportIntroduction, 6000),
+    periodText(headTailDraft?.reportIntroduction, 6000),
     "",
-    "## 本周研究观察",
+    meta.halfOfMonth ? "## 本期研究观察" : "## 本周研究观察",
     ""
   ];
   const trends = Array.isArray(headTailDraft?.trendJudgments) ? headTailDraft.trendJudgments : [];
   if (trends.length) {
     trends.forEach((trend, index) => {
-      const legacyClaimTitle = Array.from(assemblyText(trend?.claim, 2400)
+      const legacyClaimTitle = Array.from(periodText(trend?.claim, 2400)
         .split(/[。！？；.!?;]/u)[0]).slice(0, 32).join("");
-      const trendTitle = assemblyText(trend?.title, 120) || legacyClaimTitle || "共同发现";
+      const trendTitle = periodText(trend?.title, 120) || legacyClaimTitle || "共同发现";
       lines.push(
         `- **观察 ${index + 1}｜${trendTitle}**`,
-        `  - 发现：${assemblyText(trend?.claim, 3000)}`,
-        `  - 适用边界：${assemblyText(trend?.caveat, 2400)}`
+        `  - 发现：${periodText(trend?.claim, 3000)}`,
+        `  - 适用边界：${periodText(trend?.caveat, 2400)}`
       );
     });
   } else {
@@ -1594,7 +1605,8 @@ export const assembleWeeklyReportMarkdown = ({
     if (!tierItems.length) {
       return;
     }
-    lines.push("", `## ${presentation.section}`, "");
+    const section = meta.halfOfMonth && tier === "must_read" ? "本期必读" : presentation.section;
+    lines.push("", `## ${section}`, "");
     tierItems.forEach((item) => {
       const paperId = paperIdForItem(item);
       lines.push(paperMarkdownBlock(
@@ -1613,7 +1625,7 @@ export const assembleWeeklyReportMarkdown = ({
     const overstates = readingGuidanceOverstatesResult(entry?.reason, draftById.get(paperId));
     const reason = overstates
       ? "建议重点核对该论文的主要结果与例外情况。"
-      : assemblyText(entry?.reason, 2400);
+      : periodText(entry?.reason, 2400);
     if (overstates) {
       readingOrderWarnings.push({
         code: "reading_order_overstates_result",
@@ -1629,7 +1641,9 @@ export const assembleWeeklyReportMarkdown = ({
   rankedItems.forEach((item) => {
     const paperId = paperIdForItem(item);
     const draft = draftById.get(paperId);
-    const label = READING_TIER_PRESENTATION[item.selection.readingTier].label;
+    const label = meta.halfOfMonth && item.selection.readingTier === "must_read"
+      ? "本期必读"
+      : READING_TIER_PRESENTATION[item.selection.readingTier].label;
     lines.push(`| ${tableCell(item.paper.title)} | ${tableCell(draft?.oneSentenceTakeaway?.text)} | ${label} | https://arxiv.org/abs/${paperId} |`);
   });
   lines.push("", READING_LIST_FOOTER_NOTE);

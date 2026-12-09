@@ -2027,6 +2027,7 @@ export const validateHeadTailDraft = (value, {
 };
 
 export const runHeadTailWriter = async ({
+  reportMeta = {},
   editorialPlan = {},
   selectedItems = [],
   paperDrafts = [],
@@ -2150,7 +2151,7 @@ export const runHeadTailWriter = async ({
     }
   };
 
-  const promptOptions = { editorialPlan, selectedItems: candidates, paperDrafts };
+  const promptOptions = { reportMeta, editorialPlan, selectedItems: candidates, paperDrafts };
   let responseRepairAttempted = false;
   let validation = await invokeWithNetworkRetry(
     buildHeadTailPrompt(promptOptions),

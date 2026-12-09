@@ -105,13 +105,15 @@ const normalizedReportMeta = (input, range) => {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(suppliedDate)
     ? suppliedDate
     : String(range?.start || "").slice(0, 10);
-  const suppliedMonth = String(input?.month || "").trim();
-  const month = /^\d{4}-\d{2}$/.test(suppliedMonth) ? suppliedMonth : date.slice(0, 7);
   const suppliedWeek = Number(input?.weekOfMonth);
   const suppliedHalf = Number(input?.halfOfMonth);
   const halfOfMonth = Number.isInteger(suppliedHalf) && [1, 2].includes(suppliedHalf)
-    ? suppliedHalf
+    ? Number(date.slice(-2)) <= 15 ? 1 : 2
     : null;
+  const suppliedMonth = String(input?.month || "").trim();
+  const month = halfOfMonth
+    ? date.slice(0, 7)
+    : /^\d{4}-\d{2}$/.test(suppliedMonth) ? suppliedMonth : date.slice(0, 7);
   return {
     date,
     month,
@@ -120,8 +122,7 @@ const normalizedReportMeta = (input, range) => {
       : { weekOfMonth: Number.isInteger(suppliedWeek) && suppliedWeek >= 1 && suppliedWeek <= 6
         ? suppliedWeek
         : weekOfMonthForDate(date) }),
-    weekStart: range.start,
-    weekEnd: range.end,
+    ...(!halfOfMonth ? { weekStart: range.start, weekEnd: range.end } : {}),
     reportKey: String(input?.reportKey || "")
   };
 };
@@ -2157,6 +2158,7 @@ export const writeWeeklyReportHeadTail = async (written, context = {}, {
 
   try {
     const result = await runHeadTailWriter({
+      reportMeta: written.reportMeta,
       editorialPlan: written.editorialPlan,
       selectedItems: written.selectedItems,
       paperDrafts: written.paperDrafts,

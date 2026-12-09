@@ -367,6 +367,9 @@ test("首页和静态资源仍可访问", async () => {
   assert.match(html, /id="weeklyReportManualEvidenceReview"/);
   assert.match(html, /确认范围，抓取原文，排除无法支撑写作的论文。/);
   assert.match(html, /本期最多发布几篇/);
+  assert.match(html, /准备生成双周报/);
+  assert.match(html, /使用当前列表中所有未隐藏的推荐论文/);
+  assert.doesNotMatch(html, /只从当前列表所属自然周取论文子集/);
   assert.match(html, /id="readingListMaxSelected"[^>]*value="10"/);
   assert.match(html, /id="readingListMinSelected"[^>]*value="6"/);
   assert.match(html, /id="limit"[^>]*value="20"/);
@@ -392,6 +395,8 @@ test("首页和静态资源仍可访问", async () => {
   assert.match(source, /function defaultReadingListMaxSelected\([^)]*\)\s*{\s*return 10;\s*}/);
   assert.match(source, /readingListMaxSelectedCount[\s\S]*?\|\| 10/);
   assert.match(source, /halfOfMonth: halfOfMonth\(safeDate\)/);
+  assert.match(source, /"开始生成双周报"/);
+  assert.match(source, /readingListActionLabel\(report\.readingList\)/);
   assert.match(source, /from "\.\/candidate-expansion\.js"/);
   assert.match(source, /expandCandidateBatches\(/);
   assert.match(source, /candidateExpansionNotice\(/);
@@ -641,6 +646,42 @@ test("GLM-5.3 默认使用 Coding OpenAI 接口和系统消息", async () => {
   assert.match(generationPrompt, /公开分发的模型文件/);
   assert.match(generationPrompt, /不要写成“分布式模型构件”/);
   assert.equal(request.payload.system, undefined);
+});
+
+test("半月报告生成提示使用半月标题和字段而不是周次", async () => {
+  mockGenerationText = validMarkdown
+    .replaceAll("26年7月第5周阅读清单", "26年7月下半月阅读清单")
+    .replace("week_of_month: 5", "half_of_month: 2")
+    .replace("## 本周趋势判断", "## 本期研究观察")
+    .replaceAll("本周必读", "本期必读");
+  const requestsBeforeCall = mockLlmRequests.length;
+  const response = await withSemanticReviewMode("warn", () => fetch(`${baseUrl}/api/reading-list`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      date: "2026-07-29", halfOfMonth: 1,
+      useOriginalText: false, reviewBeforeGenerate: false,
+      papers: fixturePapers
+    })
+  }));
+  const payload = await response.json();
+  assert.equal(response.status, 200, payload.detail || payload.message);
+  const prompt = mockLlmRequests.at(requestsBeforeCall).payload.messages.map((message) => String(message.content || "")).join(" ");
+  assert.match(prompt, /26年7月下半月阅读清单/);
+  assert.match(prompt, /half_of_month: 2/);
+  assert.match(prompt, /## 本期必读/);
+  assert.doesNotMatch(prompt, /week_of_month:/);
+  assert.doesNotMatch(prompt, /weekStart|weekEnd/);
+  assert.doesNotMatch(prompt.replaceAll("本周必读", ""), /本周/);
+  assert.doesNotMatch(payload.markdown.match(/^title:.*$/m)?.[0] || "", /本周/);
+  const semanticRequest = mockLlmRequests.slice(requestsBeforeCall).find((request) =>
+    JSON.stringify(request.payload).includes("weekly_report_semantic_review"));
+  assert.ok(semanticRequest);
+  const semanticInput = JSON.parse(semanticRequest.payload.messages.at(-1).content);
+  assert.equal(semanticInput.report.halfOfMonth, 2);
+  assert.equal(semanticInput.report.weekStart, undefined);
+  assert.equal(semanticInput.report.weekEnd, undefined);
+  assert.equal(payload.publishValidation.valid, true);
 });
 
 test("warn 模式下 LLM 语义评审 pass，结果标记为可直接发布", async () => {

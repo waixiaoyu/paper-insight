@@ -1576,9 +1576,23 @@ test("prepare carries a half-month issue without turning it into a weekly issue"
 
   assert.equal(prepared.reportMeta.halfOfMonth, 2);
   assert.equal(prepared.reportMeta.weekOfMonth, undefined);
+  assert.equal(prepared.reportMeta.weekStart, undefined);
+  assert.equal(prepared.reportMeta.weekEnd, undefined);
   assert.equal(prepared.options.minSelectedCount, 6);
   assert.equal(prepared.options.maxSelectedCount, 10);
   assert.deepEqual(execution.sections.get("candidate-pool").reportMeta, prepared.reportMeta);
+});
+
+test("prepare derives the half-month issue from the report date rather than trusting a mismatched field", async () => {
+  const execution = fakeExecutionContext();
+  const prepared = await prepareWeeklyReportJob({
+    ...inputRange, date: "2026-12-15", month: "2026-11", halfOfMonth: 2,
+    primaryPapers: [{ id: "2612.19102", published: inWeek }], reservePapers: []
+  }, execution.context, {
+    buildContext: async (paper) => evidencePacketFor(paper.id)
+  });
+  assert.equal(prepared.reportMeta.month, "2026-12");
+  assert.equal(prepared.reportMeta.halfOfMonth, 1);
 });
 
 test("select stage rejects instead of publishing an uncalibrated paper", async () => {

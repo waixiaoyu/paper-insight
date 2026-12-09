@@ -8,7 +8,7 @@ const incomplete = (reason, detail) => ({ status: "incomplete", reason, detail, 
 
 const sectionOf = (heading) => {
   if (heading === "报告导读") return "lead";
-  if (heading === "本周研究观察") return "observation";
+  if (heading === "本周研究观察" || heading === "本期研究观察") return "observation";
   if (heading === "本周趋势判断") return "trend";
   return null;
 };

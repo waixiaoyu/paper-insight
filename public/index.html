@@ -196,29 +196,29 @@
           <div>
             <p class="eyebrow">发布版阅读清单</p>
             <h2 id="readingListTitle">【精选论文】阅读清单：待生成观点</h2>
-            <p id="readingListStatus">先选择周报候选范围，再基于原文复评生成 Markdown。</p>
+            <p id="readingListStatus">确认本期候选范围，再基于原文复评生成 Markdown。</p>
           </div>
           <button id="readingListClose" class="ghost-button" type="button">关闭</button>
         </header>
-        <section class="reading-list-options" aria-label="周报生成选项">
+        <section class="reading-list-options" aria-label="双周报生成选项">
           <div class="reading-list-option-grid">
             <div class="reading-list-toggle">
               <span class="reading-list-toggle-copy">
                 <strong>强制基于论文原文复评</strong>
-                <em>只有通过 arXiv HTML 全文质量门的论文才能进入周报</em>
+                <em>只有通过 arXiv HTML 全文质量门的论文才能进入报告</em>
               </span>
             </div>
             <label class="reading-list-range">
               <span>复评候选下限</span>
               <input id="readingListCandidateFloor" type="range" min="0" max="95" value="60" step="5">
               <output id="readingListCandidateFloorValue" for="readingListCandidateFloor">60</output>
-              <em>只从当前列表所属自然周取论文子集</em>
+              <em>使用当前列表中所有未隐藏的推荐论文，不按发表时间排除</em>
             </label>
             <label class="reading-list-range">
-              <span>周报入选阈值</span>
+              <span>报告入选阈值</span>
               <input id="readingListReviewThreshold" type="range" min="40" max="95" value="70" step="5">
               <output id="readingListReviewThresholdValue" for="readingListReviewThreshold">70</output>
-              <em>按全文复评分筛选周报内容</em>
+              <em>按全文复评分筛选报告内容</em>
             </label>
             <label class="reading-list-number">
               <span>达标篇数目标</span>
@@ -231,7 +231,7 @@
               <em>默认 10 篇；达到阈值的论文超过上限时只发布最终评分最高的论文</em>
             </label>
           </div>
-          <p id="readingListReviewPreview" class="reading-list-review-preview">等待选择周报候选。</p>
+          <p id="readingListReviewPreview" class="reading-list-review-preview">等待选择报告候选。</p>
         </section>
         <section id="readingListProgress" class="reading-list-progress" aria-live="polite">
           <div class="spinner" aria-hidden="true"></div>
@@ -240,14 +240,14 @@
               <strong id="readingListProgressTitle">等待生成</strong>
               <span id="readingListProgressMeta">未开始</span>
             </div>
-            <p id="readingListProgressDetail">点击“开始生成周报”后会显示进度。</p>
+            <p id="readingListProgressDetail">点击“开始生成双周报”后会显示进度。</p>
             <ol id="readingListSteps" class="reading-list-steps" aria-label="阅读清单生成阶段">
               <li data-reading-step="collect"><span>1</span><div><strong>候选与全文门</strong><em>确认范围，抓取原文，排除无法支撑写作的论文。</em></div></li>
               <li data-reading-step="evidence"><span>2</span><div><strong>证据提取</strong><em>逐篇提取事实、摘录和阅读价值信号。</em></div></li>
               <li data-reading-step="review"><span>3</span><div><strong>独立复评</strong><em>核对证据是否足以支持评分与推荐理由。</em></div></li>
               <li data-reading-step="calibrate"><span>4</span><div><strong>横向校准</strong><em>在同批论文之间复核相对评价是否一致。</em></div></li>
               <li data-reading-step="select"><span>5</span><div><strong>确定性选稿</strong><em>只收录达到入选阈值的论文，并按最终分数排序。</em></div></li>
-              <li data-reading-step="write"><span>6</span><div><strong>策划与写作</strong><em>生成编辑计划、逐篇正文以及周报首尾内容。</em></div></li>
+              <li data-reading-step="write"><span>6</span><div><strong>策划与写作</strong><em>生成编辑计划、逐篇正文以及报告首尾内容。</em></div></li>
               <li data-reading-step="qa"><span>7</span><div><strong>发布前 QA</strong><em>检查事实、数字和表达；最多自动修正三次，仍不通过时等待管理员处理。</em></div></li>
               <li data-reading-step="save"><span>8</span><div><strong>发布结果</strong><em>写入发布稿，或保留拒绝原因和完整 Trace。</em></div></li>
             </ol>
@@ -271,7 +271,7 @@
             </div>
             <span id="weeklyReportAdviceMeta"></span>
           </div>
-          <p id="weeklyReportAdviceDetail">评估意见不会影响周报发布。</p>
+          <p id="weeklyReportAdviceDetail">评估意见不会影响报告发布。</p>
           <div id="weeklyReportAdviceFindings" class="weekly-report-advice-findings"></div>
         </section>
         <section class="reading-list-preview" aria-label="Markdown 预览">
@@ -494,14 +494,14 @@
             </article>
           </section>
 
-          <section class="reading-list-card" aria-label="发布版周报">
+          <section class="reading-list-card" aria-label="发布版双周报">
             <div>
               <span>洞察网站发布</span>
               <strong>精选论文阅读清单</strong>
-              <p>从当前列表选择论文子集，基于原文重新评分后生成 Markdown。</p>
+              <p>使用当前列表中所有未隐藏的推荐论文，基于原文重新评分后生成 Markdown。</p>
             </div>
             <div class="reading-list-card-actions">
-              <button id="generateReadingList" class="reading-list-action" type="button">准备生成周报</button>
+              <button id="generateReadingList" class="reading-list-action" type="button">准备生成双周报</button>
             </div>
           </section>
 

@@ -25,6 +25,18 @@ test("waiting-admin progress auto-reveals once per issue instead of on every pol
   assert.deepEqual(cleared, { key: "", reveal: false });
 });
 
+test("published action labels keep historical weekly reports distinct from half-month reports", () => {
+  assert.equal(weeklyReportOperations.readingListActionLabel(null), "准备生成双周报");
+  assert.equal(weeklyReportOperations.readingListActionLabel({
+    title: "【精选论文】26年10月第3周阅读清单：旧报告",
+    markdown: "week_of_month: 3\n# 旧报告"
+  }), "查看发布版周报");
+  assert.equal(weeklyReportOperations.readingListActionLabel({
+    title: "【精选论文】26年12月上半月阅读清单：新报告",
+    markdown: "half_of_month: 1\n# 新报告"
+  }), "查看发布版双周报");
+});
+
 const paperEntry = (id, title = `Paper ${id}`) => ({
   paper: { id, title },
   contextPacket: { paperId: id }

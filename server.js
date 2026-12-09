@@ -496,7 +496,10 @@ const formatReadingListTitleBase = (report = {}) => {
   const issue = Math.min(Math.max(Number(report.weekOfMonth || 1), 1), 6);
   const shortYear = String(year).slice(-2);
 
-  return `${readingListTitlePrefix}${shortYear}年${month}月第${issue}周阅读清单：`;
+  const period = [1, 2].includes(Number(report.halfOfMonth))
+    ? `${Number(report.halfOfMonth) === 1 ? "上" : "下"}半月`
+    : `第${issue}周`;
+  return `${readingListTitlePrefix}${shortYear}年${month}月${period}阅读清单：`;
 };
 
 const readingListTitleFromMarkdown = (markdown) => {
@@ -581,11 +584,12 @@ const fallbackReadingListTitleSuffix = (papers = [], description = "") => {
   return "可验证系统证据成为本周筛选主线";
 };
 
-const normalizeReadingListTitle = (value, titleBase, { description = "", papers = [] } = {}) => {
+const normalizeReadingListTitle = (value, titleBase, { description = "", papers = [], halfOfMonth = null } = {}) => {
   const topicHints = readingListTitleTopicHints(papers);
   const raw = normalizeText(value).replace(/^#\s*/, "");
   const withoutOldPrefix = raw.replace(/^【精选论文】\d{2,4}年\d{1,2}月第\d{1,2}[周月](?:精选论文)?阅读清单[:：]\s*/, "")
-    .replace(/^【精选论文】\d{2,4}年\d{1,2}月第\d{1,2}[周月][:：]\s*/, "");
+    .replace(/^【精选论文】\d{2,4}年\d{1,2}月第\d{1,2}[周月][:：]\s*/, "")
+    .replace(/^【精选论文】\d{2,4}年\d{1,2}月[上下]半月阅读清单[:：]\s*/, "");
   const candidate = raw.startsWith(titleBase)
     ? raw.slice(titleBase.length)
     : withoutOldPrefix;
@@ -599,7 +603,7 @@ const normalizeReadingListTitle = (value, titleBase, { description = "", papers 
     : suffix;
   const compactSuffix = Array.from(concreteSuffix || fallbackReadingListTitleSuffix(papers, fallback)).slice(0, readingListTitleSuffixMaxChars).join("");
 
-  return `${titleBase}${compactSuffix}`;
+  return `${titleBase}${halfOfMonth ? compactSuffix.replaceAll("本周", "本期") : compactSuffix}`;
 };
 
 const ensureReadingListFooter = (markdown) => {
@@ -610,10 +614,10 @@ const ensureReadingListFooter = (markdown) => {
   return `${withoutExactFooter}\n\n${readingListFooterNote}`;
 };
 
-const ensureReadingListMarkdownFormat = (markdown, titleBase, { papers = [] } = {}) => {
+const ensureReadingListMarkdownFormat = (markdown, titleBase, { papers = [], halfOfMonth = null } = {}) => {
   let next = String(markdown || "").replace(/^```(?:markdown)?\s*|\s*```$/g, "").trim();
   const description = normalizeText(next.match(/^description:\s*["']?(.+?)["']?\s*$/m)?.[1] || "");
-  const title = normalizeReadingListTitle(readingListTitleFromMarkdown(next), titleBase, { description, papers });
+  const title = normalizeReadingListTitle(readingListTitleFromMarkdown(next), titleBase, { description, papers, halfOfMonth });
   const escapedTitle = title.replace(/"/g, '\\"');
 
   if (/^---\s*[\s\S]*?\n---/.test(next)) {
@@ -2950,6 +2954,11 @@ const callLlmReadingList = async ({ report, papers, llm }) => {
 
   try {
     const titleBase = formatReadingListTitleBase(report);
+    const periodPromptText = (value) => report.halfOfMonth
+      ? value.replaceAll("本周趋势判断", "本期研究观察")
+        .replaceAll("本周", "本期")
+        .replace(/周报编辑/g, "报告编辑")
+      : value;
     const useOriginalText = report.useOriginalText !== false;
     const titleTopicHints = readingListTitleTopicHints(papers);
     const payload = {
@@ -2965,7 +2974,7 @@ const callLlmReadingList = async ({ report, papers, llm }) => {
             "读者重点关注大模型、智能体、网络自治、网络数字孪生、系统架构与工程化集成，以及华为 ADN（Autonomous Driving Network，自智网络/自动驾驶网络）相关研究。",
             "这份清单要帮助读者快速理解：本周哪些论文值得读、每篇文章解决什么问题、核心贡献是什么、方法框架怎么做、实验结果是否支撑结论、局限约束在哪里、它对 ADN 网络研究有什么启发。",
             "输出必须是 Markdown 正文，不要使用代码围栏，不要输出额外解释。"
-          ].join("\n")
+          ].map(periodPromptText).join("\n")
         },
         {
           role: "user",
@@ -2974,9 +2983,8 @@ const callLlmReadingList = async ({ report, papers, llm }) => {
               titleBase,
               date: report.date,
               month: report.month,
-              weekOfMonth: report.weekOfMonth,
-              weekStart: report.weekStart,
-              weekEnd: report.weekEnd,
+              ...(report.halfOfMonth ? { halfOfMonth: report.halfOfMonth } : { weekOfMonth: report.weekOfMonth }),
+              ...(!report.halfOfMonth ? { weekStart: report.weekStart, weekEnd: report.weekEnd } : {}),
               sourceReport: report.sourceReport,
               paperCount: papers.length,
               candidateCount: report.candidateCount || papers.length,
@@ -2997,7 +3005,9 @@ const callLlmReadingList = async ({ report, papers, llm }) => {
             },
             instruction: [
               `请生成以「${titleBase}」开头的标题。`,
-              "标题格式固定为：【精选论文】{yy}年{month}月第{weekOfMonth}周阅读清单：{学术主题}。",
+              report.halfOfMonth
+                ? "标题格式固定为：【精选论文】{yy}年{month}月{上半月或下半月}阅读清单：{学术主题}。"
+                : "标题格式固定为：【精选论文】{yy}年{month}月第{weekOfMonth}周阅读清单：{学术主题}。",
               "输入论文来自当前推荐列表的已选候选；只可依据输入论文和其原文证据写作，不要引入列表外论文或未提供的事实。",
               `标题冒号后使用 12-32 个字符的学术描述性短语，优先控制在 14-24 个字符；直接说明研究领域及具体对象、方法或评估问题，不使用问句、新闻标题或为凑长度添加抽象词。标题必须绑定本周入选论文，优先使用这些主题提示：${titleTopicHints.join("、") || "从入选论文标题和证据中提取具体主题"}。`,
               "标题不要只写“智能体赋能网络自治”“新范式”“值得关注”“重要趋势”“加速落地”“多点开花”这类每天都能套用的泛化表述。标题必须让读者看出本周具体讨论的研究对象；论文方向不一致时可以概括主要研究方向，不得强行创造一个共同结论。",
@@ -3031,14 +3041,14 @@ const callLlmReadingList = async ({ report, papers, llm }) => {
               "不要在发布内容中体现内部筛选阈值、推荐阈值或复评流程；但每篇入选论文正文条目必须展示自己的阅读价值评分和符合的评分维度。",
               "完整论文清单放在最后，表格列为：论文、一句话介绍、阅读级别、链接。不要在完整论文清单里放发表单位列、阅读价值评分列、符合维度列或方向列；发表单位、评分和维度只在每篇论文正文条目里展示。一句话介绍要概括文章做了什么或为什么值得关注。",
               `全文最后一行必须固定为：${readingListFooterNote}`
-            ].join("\n"),
+            ].map(periodPromptText).join("\n"),
             outputTemplate: [
               "---",
               `title: \"${titleBase}学术主题\"`,
               "description: \"概括本周研究主题与范围，不超过 55 个中文字符\"",
               `date: \"${report.date}\"`,
               `month: \"${report.month}\"`,
-              `week_of_month: ${report.weekOfMonth}`,
+              ...(report.halfOfMonth ? [`half_of_month: ${report.halfOfMonth}`] : [`week_of_month: ${report.weekOfMonth}`]),
               "category: \"论文周报\"",
               "tags:",
               "  - ICT",
@@ -3055,9 +3065,9 @@ const callLlmReadingList = async ({ report, papers, llm }) => {
               "",
               "## 报告导读",
               "",
-              "## 本周趋势判断",
+              report.halfOfMonth ? "## 本期研究观察" : "## 本周趋势判断",
               "",
-              "## 本周必读",
+              report.halfOfMonth ? "## 本期必读" : "## 本周必读",
               "",
               "### 1. 论文标题",
               "",
@@ -3092,7 +3102,7 @@ const callLlmReadingList = async ({ report, papers, llm }) => {
               "| --- | --- | --- | --- |",
               "",
               readingListFooterNote
-            ].join("\n"),
+            ].map(periodPromptText).join("\n"),
             papers
           })
         }
@@ -3118,7 +3128,7 @@ const callLlmReadingList = async ({ report, papers, llm }) => {
     }
 
     const data = await llmResponse.json();
-    return ensureReadingListMarkdownFormat(ensureLlmResponseWithinLimit(llmTextFromResponse(data, protocol)), titleBase, { papers });
+    return ensureReadingListMarkdownFormat(ensureLlmResponseWithinLimit(llmTextFromResponse(data, protocol)), titleBase, { papers, halfOfMonth: report.halfOfMonth });
   } catch (error) {
     if (error?.name === "AbortError") {
       const timeoutSeconds = Math.round(llmRequestTimeoutMs / 1000);
@@ -3206,9 +3216,8 @@ const callLlmWeeklyReportSemanticReview = async ({ report, papers, markdown, llm
             report: {
               date: report.date,
               month: report.month,
-              weekOfMonth: report.weekOfMonth,
-              weekStart: report.weekStart,
-              weekEnd: report.weekEnd,
+              ...(report.halfOfMonth ? { halfOfMonth: report.halfOfMonth } : { weekOfMonth: report.weekOfMonth }),
+              ...(!report.halfOfMonth ? { weekStart: report.weekStart, weekEnd: report.weekEnd } : {}),
               useOriginalText: report.useOriginalText,
               paperCount: papers.length
             },
@@ -4024,18 +4033,24 @@ const handleReadingListRequest = async (request, response) => {
     const papers = submittedPapers;
     const excludedCrossWeekCount = 0;
 
+    const reportDate = String(payload.date || new Date().toISOString().slice(0, 10));
+    const halfOfMonth = [1, 2].includes(Number(payload.halfOfMonth))
+      ? Number(reportDate.slice(-2)) <= 15 ? 1 : 2
+      : null;
     const report = {
       title: "",
-      date: String(payload.date || new Date().toISOString().slice(0, 10)),
-      month: truncate(payload.month, 16),
-      weekOfMonth: Math.min(Math.max(Number(payload.weekOfMonth || 1), 1), 6),
+      date: reportDate,
+      month: halfOfMonth ? reportDate.slice(0, 7) : truncate(payload.month, 16) || reportDate.slice(0, 7),
+      ...(halfOfMonth
+        ? { halfOfMonth }
+        : { weekOfMonth: Math.min(Math.max(Number(payload.weekOfMonth || 1), 1), 6) }),
       weekStart: weekRange.start,
       weekEnd: weekRange.end,
       sourceReport: truncate(payload.sourceReport, 240),
       useOriginalText: booleanOption(payload.useOriginalText, true),
       reviewBeforeGenerate: booleanOption(payload.reviewBeforeGenerate, true),
       reviewScoreThreshold: clamp(payload.reviewScoreThreshold ?? 70),
-      minSelectedCount: Math.min(Math.max(Number(payload.minSelectedCount || 3), 1), 20),
+      minSelectedCount: Math.min(Math.max(Number(payload.minSelectedCount || 6), 1), 20),
       sourceCandidateCount: Math.min(
         Math.max(Number(payload.sourceCandidateCount) || submittedPapers.length, submittedPapers.length),
         10000
@@ -4487,7 +4502,9 @@ const ensureWeeklyReportJobManager = async () => {
 const weeklyReportJobInput = (payload = {}) => {
   const date = String(payload.date || new Date().toISOString().slice(0, 10));
   const weekOfMonth = Math.min(Math.max(Math.trunc(Number(payload.weekOfMonth) || 1), 1), 6);
-  const halfOfMonth = [1, 2].includes(Number(payload.halfOfMonth)) ? Number(payload.halfOfMonth) : null;
+  const halfOfMonth = [1, 2].includes(Number(payload.halfOfMonth))
+    ? Number(date.slice(-2)) <= 15 ? 1 : 2
+    : null;
   const sanitizeCandidates = (values) => (Array.isArray(values) ? values : [])
     .slice(0, readingListCandidateMax)
     .map((paper) => ({
@@ -4504,7 +4521,7 @@ const weeklyReportJobInput = (payload = {}) => {
     ...payload,
     reportKey: truncate(payload.reportKey, 160) || (halfOfMonth ? `${date.slice(0, 7)}-half-${halfOfMonth}` : `${date}-week-${weekOfMonth}`),
     date,
-    month: truncate(payload.month, 16) || date.slice(0, 7),
+    month: halfOfMonth ? date.slice(0, 7) : truncate(payload.month, 16) || date.slice(0, 7),
     ...(halfOfMonth ? { halfOfMonth } : { weekOfMonth }),
     papers,
     primaryPapers,

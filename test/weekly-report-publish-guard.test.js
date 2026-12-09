@@ -34,6 +34,36 @@ test("固定发布样本通过质量门", () => {
   assert.deepEqual(result.metrics.unknownArxivIds, []);
 });
 
+test("半月报告的期次字段必须与标题及发布上下文一致", () => {
+  const halfMonthMarkdown = markdown
+    .replaceAll("26年7月第5周阅读清单", "26年7月下半月阅读清单")
+    .replace("week_of_month: 5", "half_of_month: 2")
+    .replace("## 本周趋势判断", "## 本期研究观察");
+  const valid = validate(halfMonthMarkdown, {
+    report: { date: "2026-07-29", month: "2026-07", halfOfMonth: 2 }
+  });
+  assert.equal(valid.valid, true, valid.errors.join("\n"));
+
+  const mismatched = validate(halfMonthMarkdown.replace("half_of_month: 2", "half_of_month: 1"), {
+    report: { date: "2026-07-29", month: "2026-07", halfOfMonth: 2 }
+  });
+  assert.equal(mismatched.valid, false);
+  assert.match(mismatched.errors.join("\n"), /half_of_month 应为 2/);
+});
+
+test("半月发布校验不接受与日期相矛盾的期次", () => {
+  const inconsistent = markdown
+    .replaceAll("26年7月第5周阅读清单", "26年7月下半月阅读清单")
+    .replace('date: "2026-07-29"', 'date: "2026-07-15"')
+    .replace("week_of_month: 5", "half_of_month: 2")
+    .replace("## 本周趋势判断", "## 本期研究观察");
+  const result = validate(inconsistent, {
+    report: { date: "2026-07-15", month: "2026-07", halfOfMonth: 2 }
+  });
+  assert.equal(result.valid, false);
+  assert.match(result.errors.join("\n"), /半月期次与 date 不一致/);
+});
+
 test("缺少入选论文并混入未知 arXiv 论文时阻止发布", () => {
   const invalid = markdown
     .replaceAll("2607.22222", "2607.99999")
@@ -69,6 +99,17 @@ test("保底论文进入本周必读时阻止发布", () => {
 
   assert.equal(result.valid, false);
   assert.match(result.errors.join("\n"), /保底论文不能进入「本周必读」/);
+});
+
+test("半月报告的保底论文不能进入本期必读", () => {
+  const invalid = markdown
+    .replaceAll("26年7月第5周阅读清单", "26年7月下半月阅读清单")
+    .replace("week_of_month: 5", "half_of_month: 2")
+    .replace("## 本周趋势判断", "## 本期研究观察")
+    .replace(/## 本周必读\r?\n/, (marker) => `${marker.replace("本周", "本期")}\nDigital Twin Evaluation for Closed-Loop Network Control\n`);
+  const result = validate(invalid, { report: { date: "2026-07-29", month: "2026-07", halfOfMonth: 2 } });
+  assert.equal(result.valid, false);
+  assert.match(result.errors.join("\n"), /保底论文不能进入「本期必读」/);
 });
 
 test("摘要模式下每篇论文都必须声明证据边界", () => {

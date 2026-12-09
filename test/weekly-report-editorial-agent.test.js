@@ -1244,6 +1244,15 @@ test("Head/Tail prompt uses only editorialPlan and compact trusted artifacts", (
   assert.doesNotMatch(prompt, /SECRET_EXCERPT|LONG_ORIGINAL_TEXT|LONG_SECTION|ABSTRACT_MUST|OLD_TITLE_MUST|SERVER_META_SECRET|selectionReason|fallback/);
 });
 
+test("Head/Tail prompt describes a half-month issue without weekly time wording", () => {
+  const prompt = JSON.parse(buildHeadTailPrompt({
+    reportMeta: { date: "2026-12-16", month: "2026-12", halfOfMonth: 2 },
+    editorialPlan: {}, selectedItems: [], paperDrafts: []
+  }));
+  assert.deepEqual(prompt.publicationConstraints.period, { kind: "half_month", label: "下半月" });
+  assert.ok(prompt.rules.some((rule) => rule.includes("本期") && rule.includes("本周")));
+});
+
 test("a valid Head/Tail draft is bound back to Editorial Plan trends, observations, and reading order", () => {
   const validation = validateHeadTailDraft(validHeadTail(), {
     editorialPlan: validPlan(),

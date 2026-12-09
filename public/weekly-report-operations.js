@@ -1,5 +1,12 @@
 const asArray = (value) => (Array.isArray(value) ? value : []);
 
+export const readingListActionLabel = (readingList) => {
+  if (!readingList?.markdown) return "准备生成双周报";
+  const halfMonth = /^half_of_month:\s*[12]\s*$/m.test(String(readingList.markdown))
+    || /[上下]半月阅读清单/.test(String(readingList.title || ""));
+  return halfMonth ? "查看发布版双周报" : "查看发布版周报";
+};
+
 const paperIdFor = (item = {}) => String(
   item?.contextPacket?.paperId
   || item?.reviewResult?.paperId

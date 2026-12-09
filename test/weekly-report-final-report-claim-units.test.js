@@ -36,6 +36,13 @@ test("claim units include only lead and observation/trend blocks with source lin
   assert.ok(result.units.every((unit) => !unit.text.includes("逐篇正文")));
 });
 
+test("half-month research observations remain visible to post-publication review", () => {
+  const halfMonthReport = report.replace("## 本周研究观察", "## 本期研究观察");
+  const result = extractFinalReportClaimUnits(halfMonthReport);
+  assert.equal(result.status, "ready");
+  assert.deepEqual(result.units.map((unit) => unit.section), ["lead", "lead", "observation", "trend"]);
+});
+
 test("claim unit identifiers change when the final Markdown changes", () => {
   const first = extractFinalReportClaimUnits(report);
   const changed = extractFinalReportClaimUnits(report.replace("结果边界", "适用边界"));

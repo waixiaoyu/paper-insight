@@ -214,6 +214,42 @@ const reportMeta = {
   weekOfMonth: 1
 };
 
+test("half-month issues use matching titles and publication metadata at date boundaries", () => {
+  for (const [date, month, half, label] of [
+    ["2026-12-01", "2026-12", 1, "上半月"],
+    ["2026-12-15", "2026-12", 1, "上半月"],
+    ["2026-12-16", "2026-12", 2, "下半月"],
+    ["2026-12-31", "2026-12", 2, "下半月"],
+    ["2027-01-01", "2027-01", 1, "上半月"]
+  ]) {
+    const result = assembleWeeklyReportMarkdown({
+      reportMeta: { date, month, halfOfMonth: half },
+      selectedItems, paperDrafts, headTailDraft
+    });
+    assert.match(result.title, new RegExp(`${month.slice(2, 4)}年${Number(month.slice(5))}月${label}阅读清单`));
+    assert.match(result.markdown, new RegExp(`half_of_month: ${half}`));
+    assert.doesNotMatch(result.markdown, /week_of_month:/);
+    assert.match(result.markdown, /## 本期必读/);
+    assert.doesNotMatch(result.markdown, /本周必读/);
+    assert.doesNotMatch(result.markdown, /本周入选论文/);
+    assert.match(result.markdown, new RegExp(`^# ${result.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "m"));
+    const validation = validateWeeklyReportMarkdown({
+      markdown: result.markdown, papers: result.publishedPapers,
+      report: result.report, useOriginalText: true, footerNote: result.footerNote
+    });
+    assert.equal(validation.valid, true, validation.errors.join("\n"));
+  }
+});
+
+test("half-month assembly corrects a mismatched supplied issue from its date", () => {
+  const result = assembleWeeklyReportMarkdown({
+    reportMeta: { date: "2026-12-15", month: "2026-11", halfOfMonth: 2 },
+    selectedItems, paperDrafts, headTailDraft
+  });
+  assert.match(result.title, /26年12月上半月阅读清单/);
+  assert.match(result.markdown, /half_of_month: 1/);
+});
+
 test("assemble deterministically produces publishable Markdown from trusted artifacts", () => {
   const input = { reportMeta, selectedItems, paperDrafts, headTailDraft };
   const snapshot = structuredClone(input);
