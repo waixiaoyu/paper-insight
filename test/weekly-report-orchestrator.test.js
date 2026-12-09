@@ -1561,6 +1561,26 @@ test("prepare normalizes and carries reviewScoreThreshold to deterministic Selec
   assert.deepEqual(execution.sections.get("candidate-pool").reportMeta, prepared.reportMeta);
 });
 
+test("prepare carries a half-month issue without turning it into a weekly issue", async () => {
+  const execution = fakeExecutionContext();
+  const prepared = await prepareWeeklyReportJob({
+    ...inputRange,
+    date: "2026-12-16",
+    month: "2026-12",
+    halfOfMonth: 2,
+    primaryPapers: [{ id: "2612.19101", published: inWeek }],
+    reservePapers: []
+  }, execution.context, {
+    buildContext: async (paper) => evidencePacketFor(paper.id)
+  });
+
+  assert.equal(prepared.reportMeta.halfOfMonth, 2);
+  assert.equal(prepared.reportMeta.weekOfMonth, undefined);
+  assert.equal(prepared.options.minSelectedCount, 6);
+  assert.equal(prepared.options.maxSelectedCount, 10);
+  assert.deepEqual(execution.sections.get("candidate-pool").reportMeta, prepared.reportMeta);
+});
+
 test("select stage rejects instead of publishing an uncalibrated paper", async () => {
   const execution = fakeExecutionContext();
   const invalidItem = calibratedItemFor("2607.19201", 99, "must_read", {

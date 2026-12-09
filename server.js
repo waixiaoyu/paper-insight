@@ -4487,6 +4487,7 @@ const ensureWeeklyReportJobManager = async () => {
 const weeklyReportJobInput = (payload = {}) => {
   const date = String(payload.date || new Date().toISOString().slice(0, 10));
   const weekOfMonth = Math.min(Math.max(Math.trunc(Number(payload.weekOfMonth) || 1), 1), 6);
+  const halfOfMonth = [1, 2].includes(Number(payload.halfOfMonth)) ? Number(payload.halfOfMonth) : null;
   const sanitizeCandidates = (values) => (Array.isArray(values) ? values : [])
     .slice(0, readingListCandidateMax)
     .map((paper) => ({
@@ -4501,10 +4502,10 @@ const weeklyReportJobInput = (payload = {}) => {
   const papers = [...primaryPapers, ...reservePapers];
   return {
     ...payload,
-    reportKey: truncate(payload.reportKey, 160) || `${date}-week-${weekOfMonth}`,
+    reportKey: truncate(payload.reportKey, 160) || (halfOfMonth ? `${date.slice(0, 7)}-half-${halfOfMonth}` : `${date}-week-${weekOfMonth}`),
     date,
     month: truncate(payload.month, 16) || date.slice(0, 7),
-    weekOfMonth,
+    ...(halfOfMonth ? { halfOfMonth } : { weekOfMonth }),
     papers,
     primaryPapers,
     reservePapers,

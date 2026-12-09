@@ -203,8 +203,8 @@ export const normalizeEvidenceArtifacts = (value) => {
 export const WEEKLY_REPORT_JOB_STATES = Object.freeze([...JOB_STATES]);
 
 export const normalizeWeeklyReportJobOptions = (value = {}) => {
-  const maxSelectedCount = boundedInteger(value.maxSelectedCount, 5, 3, 20);
-  const requestedMinimum = boundedInteger(value.minSelectedCount, 3, 1, 20);
+  const maxSelectedCount = boundedInteger(value.maxSelectedCount, 10, 3, 20);
+  const requestedMinimum = boundedInteger(value.minSelectedCount, 6, 1, 20);
 
   return {
     paperConcurrency: boundedInteger(value.paperConcurrency, 2, 1, 5),

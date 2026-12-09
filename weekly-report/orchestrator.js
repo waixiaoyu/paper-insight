@@ -108,12 +108,18 @@ const normalizedReportMeta = (input, range) => {
   const suppliedMonth = String(input?.month || "").trim();
   const month = /^\d{4}-\d{2}$/.test(suppliedMonth) ? suppliedMonth : date.slice(0, 7);
   const suppliedWeek = Number(input?.weekOfMonth);
+  const suppliedHalf = Number(input?.halfOfMonth);
+  const halfOfMonth = Number.isInteger(suppliedHalf) && [1, 2].includes(suppliedHalf)
+    ? suppliedHalf
+    : null;
   return {
     date,
     month,
-    weekOfMonth: Number.isInteger(suppliedWeek) && suppliedWeek >= 1 && suppliedWeek <= 6
-      ? suppliedWeek
-      : weekOfMonthForDate(date),
+    ...(halfOfMonth
+      ? { halfOfMonth }
+      : { weekOfMonth: Number.isInteger(suppliedWeek) && suppliedWeek >= 1 && suppliedWeek <= 6
+        ? suppliedWeek
+        : weekOfMonthForDate(date) }),
     weekStart: range.start,
     weekEnd: range.end,
     reportKey: String(input?.reportKey || "")
