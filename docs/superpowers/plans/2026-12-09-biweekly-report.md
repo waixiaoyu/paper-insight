@@ -62,6 +62,7 @@
 - [x] Add failing tests for new report headings/validation and title-normalization compatibility.
 - [x] Run targeted tests and confirm red.
 - [x] Update new-mode prompts, templates, headings, and readers; leave historical samples and internal identifiers alone.
-- [ ] Run `npm run check`, inspect `git diff --check`, then commit the implementation changes. Restart local service only after checking no active job.
+- [x] Run `npm run check`, inspect `git diff --check`, then commit the implementation changes.
+- [ ] Restart the local service after the existing administrator-review job reaches a terminal state.
 
 The local server currently has an older running report job awaiting administrator review. Do not restart that service until the job finishes or the administrator chooses to end it; this does not block committing the implementation.
