@@ -4,6 +4,8 @@ Paper Insight 是一个本地优先的论文推荐 Web 应用，用来持续同�
 
 当前版本：**Paper Insight 2.1**（`2.1.0`）。本版本重点完善周报 Agent Harness、可信度门禁、局部恢复和人工复核，详细变化见 [Paper Insight 2.1 Release Notes](docs/releases/PAPER_INSIGHT_2.1.md)。
 
+后续规划：[Paper Insight 3.0 重构路线图](docs/superpowers/plans/2026-12-21-paper-insight-3-0-refactor-roadmap.md)（规划中，尚未实施或发布）。
+
 默认主题聚焦“大模型/智能体 + 网络自治/网络数字孪生/系统架构”的研究方向，包括网络自治、自智网络、零接触网络、网络数字孪生、意图网络、LLM Agent、多智能体协同、Agent 工程化集成、闭环自治和面向网络的智能体系统。查询构建器默认勾选全部背景领域词，包括 `5G/6G`、无线网络、电信网络、RAN/O-RAN、核心网、边缘网、网络切片、SDN/NFV、卫星网和光网络；用户仍可按需要取消具体领域。
 
 ## Windows 本地服务常驻运行（3100 端口）
