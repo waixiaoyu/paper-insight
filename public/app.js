@@ -38,10 +38,13 @@ import {
 } from "./query-defaults.js";
 import {
   analysisProgressCounts,
+  remainingAnalysis,
+  withAnalysisRetry,
   isBackendUnavailableError,
   runConcurrentTasks,
   skipFailedAnalysisPaper
 } from "./analysis-pool.js";
+import { checkpoint } from "./analysis-checkpoint.js?v=2";
 import {
   inferResearchFocus,
   researchFocusAdjustment
@@ -376,7 +379,7 @@ const savedQueryMode = localStorage.getItem(storageKeys.queryMode);
 const savedProvider = normalizeProviderKey(sessionStorage.getItem(storageKeys.provider) || "glm-coding-openai");
 
 const state = {
-  reports: loadReports(),
+  reports: await loadReports(),
   runtimeProvider: savedProvider,
   runtimeApiKey: sessionStorage.getItem(storageKeys.apiKey) || sessionStorage.getItem(storageKeys.legacyApiKey) || "",
   runtimeModel: sessionStorage.getItem(providerModelStorageKey(savedProvider))
@@ -433,25 +436,51 @@ renderApiModelOptions(state.runtimeProvider, state.runtimeModel);
 state.currentThreshold = Number(elements.thresholdInput.value || 70);
 state.currentMinRecommended = minRecommendedValue();
 
-function loadReports() {
+async function loadReports() {
+  const key = "reports:" + scoringRulesVersion;
+  let reports = [];
   try {
-    const parsed = JSON.parse(localStorage.getItem(storageKeys.reports) || "[]");
-    return Array.isArray(parsed) ? parsed : [];
+    const stored = await checkpoint("get", null, key);
+    if (Array.isArray(stored)) reports = stored;
   } catch {
-    return [];
+    loadReports.readFailed = true;
+  }
+  const raw = localStorage.getItem(storageKeys.reports);
+  if (!raw) return reports;
+  try {
+    const legacy = JSON.parse(raw);
+    if (!Array.isArray(legacy)) return reports;
+    const keys = new Set(reports.map(r => r?.key));
+    reports.push(...legacy.filter(r => r && (!r.key || !keys.has(r.key))));
+    if (!loadReports.readFailed) {
+      await checkpoint("save", reports, key);
+      if (localStorage.getItem(storageKeys.reports) === raw) localStorage.removeItem(storageKeys.reports);
+    }
+  } catch {
+    // Keep the original intact if parsing or committing the migration failed.
+  }
+  return reports;
+}
+
+async function persistReports(reports = state.reports) {
+  if (loadReports.readFailed) throw new Error("浏览器未能读取历史列表。为避免覆盖历史，已暂停保存，请检查网站存储权限。");
+  try {
+    await checkpoint("save", reports, "reports:" + scoringRulesVersion);
+  } catch (error) {
+    throw new Error(error.name === "QuotaExceededError"
+      ? "浏览器存储空间不足，列表尚未保存。请勿清除本站数据，释放磁盘空间后重试。"
+      : "浏览器无法保存列表。请检查网站存储权限后重试。", {cause:error});
   }
 }
 
-function persistReports() {
-  localStorage.setItem(storageKeys.reports, JSON.stringify(state.reports));
-}
-
-function replaceStoredReport(report) {
+async function replaceStoredReport(report) {
   if (!report) {
     return null;
   }
 
-  state.reports = state.reports.map((item) => item.key === report.key ? report : item);
+  const reports = state.reports.map((item) => item.key === report.key ? report : item);
+  await persistReports(reports);
+  state.reports = reports;
 
   if (state.currentReport?.key === report.key) {
     state.currentReport = report;
@@ -461,7 +490,6 @@ function replaceStoredReport(report) {
     state.currentReadingListReport = report;
   }
 
-  persistReports();
   return report;
 }
 
@@ -1457,6 +1485,7 @@ function closeTaskDialog() {
 
 function setTaskLocked(locked) {
   state.taskLocked = locked;
+  $("#resumeAnalysis").disabled = locked;
   elements.taskClose.disabled = locked;
   elements.generateReport.disabled = locked;
   elements.openRecommendations.disabled = locked;
@@ -3351,6 +3380,14 @@ const weeklyReportJobStageView = Object.freeze({
   repair_once: ["qa", "一次定向修正并重新检查"]
 });
 
+function jobFailureView(error) {
+  if (["EBUSY", "EPERM", "EACCES", "EEXIST"].includes(error?.code)) {
+    return {title: "本地文件操作失败", label: "中断",
+      message: "本地任务文件被占用或无法写入，任务已中断。请检查文件占用和写入权限后重新生成。这不是论文质量问题。"};
+  }
+  return {title: "质量门拒绝发布", label: "拒绝", message: error?.detail || error?.message};
+}
+
 function weeklyReportJobElapsed(job) {
   const startedAt = new Date(job?.createdAt || "").getTime();
   return Number.isFinite(startedAt) ? Math.max(0, Math.round((Date.now() - startedAt) / 1000)) : 0;
@@ -3425,15 +3462,15 @@ function renderWeeklyReportJobProgress(job, { connectionInterrupted = false } = 
 
   setReadingListProgress(
     job?.state === "reject" ? "failed" : job?.state === "publish" ? "ready" : waitingForAdmin ? "waiting" : "loading",
-    job?.state === "publish" ? "质量门通过，允许发布" : job?.state === "reject" ? "质量门拒绝发布" : runningTitle,
+    job?.state === "publish" ? "质量门通过，允许发布" : job?.state === "reject" ? jobFailureView(job.error).title : runningTitle,
     job?.state === "running"
       ? runningDetail
       : job?.state === "publish"
         ? "最终稿已通过全部确定性与语义质量门。"
-        : `任务已拒绝发布：${job?.error?.detail || job?.error?.message || job?.result?.reason || "未通过质量门"}`,
+        : jobFailureView(job?.error).message || job?.result?.reason || "未通过质量门",
     {
       step: job?.state === "publish" ? "save" : step,
-      meta: `${formatElapsedSeconds(weeklyReportJobElapsed(job))} · ${label} · ${waitingForAdmin ? "等待决策" : job?.state === "running" ? "运行中" : job?.state === "publish" ? "发布" : "拒绝"}`,
+      meta: `${formatElapsedSeconds(weeklyReportJobElapsed(job))} · ${label} · ${waitingForAdmin ? "等待决策" : job?.state === "running" ? "运行中" : job?.state === "publish" ? "发布" : jobFailureView(job?.error).label}`,
       reveal: progressReveal.reveal
     }
   );
@@ -3664,7 +3701,7 @@ async function finishWeeklyReportJob(job, report, settings = {}) {
     throw error;
   }
 
-  const updatedReport = savePublishedWeeklyReport(report, finalJob, payload, settings);
+  const updatedReport = await savePublishedWeeklyReport(report, finalJob, payload, settings);
   elements.readingListTitle.textContent = updatedReport.readingList.title;
   elements.readingListOutput.value = updatedReport.readingList.markdown;
   elements.readingListStatus.textContent = `Agent Loop 已通过全部质量门，发布稿包含 ${updatedReport.readingList.paperCount} 篇论文，约 ${updatedReport.readingList.markdown.length} 字符。`;
@@ -3794,7 +3831,7 @@ async function generateReadingListForReportLegacy(report = state.currentReport, 
     });
     await waitForReadingListStep(180);
 
-    const updatedReport = replaceStoredReport({
+    const updatedReport = await replaceStoredReport({
       ...report,
       readingList: {
         title: data.title || meta.title,
@@ -3987,11 +4024,12 @@ async function generateReadingListForReport(report = state.currentReport, { forc
       adjustReadingListOutputHeight();
     }
     const preservedText = previousReadingList ? "上一份已发布周报已保留。" : "";
-    elements.readingListStatus.textContent = `拒绝发布：${error.message}${preservedText}`;
-    setReadingListProgress("failed", "质量门拒绝发布", error.message, {
-      meta: `${formatElapsedSeconds(secondsSince(state.readingListStartedAt))} · 拒绝${previousReadingList ? " · 已保留旧版本" : ""}`
+    const failure = jobFailureView(error);
+    elements.readingListStatus.textContent = `${failure.title}：${failure.message}${preservedText}`;
+    setReadingListProgress("failed", failure.title, failure.message, {
+      meta: `${formatElapsedSeconds(secondsSince(state.readingListStartedAt))} · ${failure.label}${previousReadingList ? " · 已保留旧版本" : ""}`
     });
-    showStatus(`周报未发布：${error.message}${preservedText}`, "error");
+    showStatus(`周报未发布：${failure.message}${preservedText}`, "error");
     if (error.weeklyReportTerminal && state.readingListJobId) {
       forgetWeeklyReportJob(state.readingListJobId);
     }
@@ -4069,11 +4107,12 @@ async function restoreActiveWeeklyReportJob() {
       showStatus("后台周报任务已恢复并完成发布。", "warning");
     } catch (error) {
       terminalHandled = Boolean(error.weeklyReportTerminal);
-      elements.readingListStatus.textContent = `后台任务拒绝发布：${error.message}`;
-      setReadingListProgress("failed", "质量门拒绝发布", error.message, {
-        meta: `${formatElapsedSeconds(weeklyReportJobElapsed(job))} · 拒绝`
+      const failure = jobFailureView(error);
+      elements.readingListStatus.textContent = `${failure.title}：${failure.message}`;
+      setReadingListProgress("failed", failure.title, failure.message, {
+        meta: `${formatElapsedSeconds(weeklyReportJobElapsed(job))} · ${failure.label}`
       });
-      showStatus(`后台周报任务未发布：${error.message}`, "error");
+      showStatus(`后台周报任务未发布：${failure.message}`, "error");
     } finally {
       if (terminalHandled) {
         forgetWeeklyReportJob(job.jobId);
@@ -4442,13 +4481,14 @@ function updateProgress(progress) {
   const percent = counts.percent;
   const activeTitles = activePapers.slice(0, recommendationAnalysisConcurrency).map((paper) => paper.title).join("；");
   elements.progressTitle.textContent = done >= total
-    ? "本批分析完成"
+    ? (failed ? `本轮结束，${failed} 篇待处理` : "本批分析完成")
     : `${providerLabel()} 并发分析（${activePapers.length}/${recommendationAnalysisConcurrency}）`;
   elements.progressFill.style.width = `${percent}%`;
   elements.progressPercent.textContent = `${percent}%`;
-  elements.progressCurrent.textContent = activeTitles
-    ? `成功 ${counts.successful}/${counts.total}，失败 ${counts.failed}，正在分析：${activeTitles}`
-    : `成功 ${counts.successful}/${counts.total}，失败 ${counts.failed}。`;
+  const skipped = progress.skipped || 0;
+  elements.progressCurrent.textContent = `累计成功 ${counts.successful - skipped}/${counts.total}，已跳过 ${skipped}，本轮失败 ${counts.failed}`
+    + (activeTitles ? `，正在分析：${activeTitles}` : "。")
+    + (state.analysisSession?.saveFailed ? " 进度保存失败，请勿刷新页面。" : "");
   elements.progressElapsed.textContent = `总耗时 ${formatElapsedSeconds(secondsSince(startedAt))}，并发上限 ${recommendationAnalysisConcurrency} 篇。`;
 }
 
@@ -4460,19 +4500,28 @@ function showProgressView(total, reusedCount = 0, analyzeCount = total) {
   hideStatus();
   setTaskStep("analyze");
   showTaskPanel("progress");
-  elements.progressFill.style.width = "0%";
-  elements.progressPercent.textContent = "0%";
+  const completed = state.analysisSession.analyzed.length;
+  const percent = Math.round(100 * (completed + state.analysisSession.skippedAnalysisPapers.length) / Math.max(1, total));
+  elements.progressFill.style.width = percent + "%";
+  elements.progressPercent.textContent = percent + "%";
   elements.progressTitle.textContent = "准备分析";
   elements.progressCurrent.textContent = reusedCount
     ? `已复用 ${reusedCount} 篇历史分析，准备并发分析 ${analyzeCount} 篇新论文${targetText}。`
     : `已确认 ${total} 篇候选论文${targetText}，准备以 ${recommendationAnalysisConcurrency} 路并发调用 ${providerLabel()}。`;
-  elements.progressElapsed.textContent = `总耗时 0 秒，并发上限 ${recommendationAnalysisConcurrency} 篇。`;
-  setTaskStatus(reusedCount
+  const elapsed = Math.max(0, (Date.now() - state.analysisSession.startedAtMs) / 1000);
+  elements.progressElapsed.textContent = `总耗时 ${formatElapsedSeconds(Math.floor(elapsed))}，并发上限 ${recommendationAnalysisConcurrency} 篇。`;
+  setTaskStatus(completed > reusedCount
+    ? `已保留 ${completed} 篇成功结果，仅继续处理剩余 ${analyzeCount} 篇。`
+    : reusedCount
     ? `已确认 ${total} 篇候选论文${targetText}，${reusedCount} 篇复用历史分析，${analyzeCount} 篇将按最多 ${recommendationAnalysisConcurrency} 路并发分析。`
     : `已确认 ${total} 篇候选论文${targetText}，正在按最多 ${recommendationAnalysisConcurrency} 路并发分析...`);
 }
 
 function analysisErrorFromPayload(data, status = 0) {
+  if (status >= 500 && /^fetch failed$/i.test(data.detail || "")) {
+    return Object.assign(new Error("本地服务已响应，但连接大模型失败。请检查网络后继续，成功结果已保留。"),
+      { code: "LLM_NETWORK_ERROR", status, retryable: true });
+  }
   const missing = Array.isArray(data.missingPapers) && data.missingPapers.length
     ? ` 缺失分析：${data.missingPapers.slice(0, 3).map((paper) => paper.title).join("；")}${data.missingPapers.length > 3 ? "；..." : ""}`
     : "";
@@ -4494,7 +4543,7 @@ async function analyzeOnePaper(paper) {
         "content-type": "application/json"
       },
       body: JSON.stringify({
-        query: currentSearchQuery(),
+        query: state.analysisSession?.search?.query || currentSearchQuery(),
         threshold: state.currentThreshold,
         maxRecommendations: 1,
         maxAnalyze: 1,
@@ -4604,6 +4653,24 @@ function concurrentAnalysisError(errors) {
   return error;
 }
 
+let unfinishedAnalysis;
+function offerResume(session) {
+  unfinishedAnalysis = session;
+  const button = $("#resumeAnalysis");
+  button.hidden = !session;
+  if (session) button.textContent = `继续上次分析（已成功 ${session.analyzed.length}/${session.papers.length}）`;
+}
+
+async function saveAnalysisProgress(session) {
+  offerResume(session);
+  try {
+    await checkpoint("save", session);
+    session.saveFailed = false;
+  } catch {
+    session.saveFailed = true;
+  }
+}
+
 async function analyzeConfirmedPapers(papers, existingSession = null) {
   if (!ensureApiKey(`请先输入 ${providerLabel()} API Key，然后再开始 AI 分析。`)) {
     return;
@@ -4621,19 +4688,27 @@ async function analyzeConfirmedPapers(papers, existingSession = null) {
   session.skippedAnalysisPapers = Array.isArray(session.skippedAnalysisPapers)
     ? session.skippedAnalysisPapers
     : [];
-  const startIndex = Math.min(Math.max(Number(session.nextIndex || 0), 0), pending.length);
+  if (!existingSession && unfinishedAnalysis && !window.confirm("开始新分析将替换上次未完成的进度。确定继续吗？")) return;
+  session.threshold ??= Number(elements.thresholdInput.value || 70);
+  session.startedAtMs ??= Date.now();
+  session.reportKey ??= `${weekStart().toISOString().slice(0, 10)}-${Date.now()}`;
+  // On resume the ID difference is authoritative, including an empty work list.
+  const startIndex = existingSession ? pending.length : 0;
+  if (existingSession) session.failedPapers = remainingAnalysis(session, analysisPaperKey);
   const initialWork = session.failedPapers.length ? [...session.failedPapers] : pending.slice(startIndex);
 
   state.analysisSession = session;
   state.lastAnalyzePapers = [...initialWork];
-  state.currentThreshold = Number(elements.thresholdInput.value || 70);
+  state.currentThreshold = session.threshold;
   state.currentPaperView = "recommended";
   state.currentSort = "score";
   let mode = session.mode || (pending.length ? providerLabel() : "历史复用");
-  const startedAt = performance.now();
+  const startedAt = performance.now() - Math.max(0, Date.now() - session.startedAtMs);
 
   showProgressView(session.papers.length, reused.length, initialWork.length);
   resetProgressTimer();
+  state.progressState = null;
+  await saveAnalysisProgress(session);
   state.progressTimer = window.setInterval(() => {
     if (state.progressState) {
       updateProgress(state.progressState);
@@ -4652,12 +4727,12 @@ async function analyzeConfirmedPapers(papers, existingSession = null) {
 
       if (workItems.length) {
         const activePapers = new Map();
-        let settledCount = 0;
         let failedCount = 0;
         const updatePoolProgress = () => {
           state.progressState = {
-            done: settledCount,
-            total: workItems.length,
+            done: analyzed.length + session.skippedAnalysisPapers.length + failedCount,
+            skipped: session.skippedAnalysisPapers.length,
+            total: session.papers.length,
             activePapers: [...activePapers.values()],
             failed: failedCount,
             startedAt
@@ -4669,12 +4744,11 @@ async function analyzeConfirmedPapers(papers, existingSession = null) {
         const outcome = await runConcurrentTasks(workItems, async (paper, index) => {
           activePapers.set(index, paper);
           updatePoolProgress();
-          return analyzeOnePaper(paper);
+          return withAnalysisRetry(() => analyzeOnePaper(paper));
         }, {
           concurrency: recommendationAnalysisConcurrency,
-          onSettled: (entry) => {
+          onSettled: async (entry) => {
             activePapers.delete(entry.index);
-            settledCount += 1;
 
             if (entry.status === "fulfilled") {
               const result = entry.value;
@@ -4685,6 +4759,7 @@ async function analyzeConfirmedPapers(papers, existingSession = null) {
               failedCount += 1;
             }
 
+            await saveAnalysisProgress(session);
             const tempReport = {
               threshold: state.currentThreshold,
               candidateCount: session.papers.length,
@@ -4700,6 +4775,7 @@ async function analyzeConfirmedPapers(papers, existingSession = null) {
             });
             updatePoolProgress();
 
+            if (entry.status === "rejected" && isBackendUnavailableError(entry.error)) return false;
             const target = Math.min(session.minRecommended || 0, recommendationTargetMax);
             if (!retryingFailures && session.extraBatchCount > 0 && target && counts.recommended.length >= target) {
               session.stoppedAfterTarget = true;
@@ -4759,8 +4835,7 @@ async function analyzeConfirmedPapers(papers, existingSession = null) {
 
       const nextStart = Math.max(Number(session.search.nextStart || 0), session.papers.length);
       const requestId = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-      session.extraBatchCount += 1;
-      setTaskStatus(`阈值以上论文 ${currentCounts.recommended.length}/${target} 篇，正在查询第 ${session.extraBatchCount + 1} 批候选论文...`);
+      setTaskStatus(`阈值以上论文 ${currentCounts.recommended.length}/${target} 篇，正在查询第 ${session.extraBatchCount + 2} 批候选论文...`);
       startSourceStatusPolling(requestId);
 
       let extraResult;
@@ -4770,6 +4845,7 @@ async function analyzeConfirmedPapers(papers, existingSession = null) {
         resetSourceStatusTimer();
       }
 
+      session.extraBatchCount += 1;
       session.search.nextStart = nextStart + extraResult.papers.length;
       const extraPapers = uniqueCandidatePapers(extraResult.papers, session.seenKeys);
 
@@ -4784,6 +4860,7 @@ async function analyzeConfirmedPapers(papers, existingSession = null) {
       session.nextIndex = nextPendingIndex;
       state.lastAnalyzePapers = [...extraPapers];
       showProgressView(session.papers.length, reused.length, extraPapers.length);
+      await saveAnalysisProgress(session);
     }
   } finally {
     resetProgressTimer();
@@ -4805,7 +4882,7 @@ async function analyzeConfirmedPapers(papers, existingSession = null) {
   }
 
   const report = {
-    key: `${weekStart().toISOString().slice(0, 10)}-${Date.now()}`,
+    key: session.reportKey,
     title: reportTitle(),
     createdAt: new Date().toISOString(),
     mode,
@@ -4818,8 +4895,11 @@ async function analyzeConfirmedPapers(papers, existingSession = null) {
     candidateCount: analyzed.length,
     items: analyzed
   };
-  state.reports = [report, ...state.reports].slice(0, 20);
-  persistReports();
+  const reports = [report, ...state.reports.filter(item => item.key !== report.key)].slice(0, 20);
+  await persistReports(reports);
+  state.reports = reports;
+  offerResume(null);
+  await checkpoint("clear").catch(() => {});
   openReport(report);
   state.analysisSession = null;
   state.lastAnalyzePapers = [];
@@ -5919,6 +5999,7 @@ elements.taskDialog.addEventListener("cancel", (event) => {
 });
 
 async function retryRecommendationOperation() {
+  if (state.taskLocked) return;
   const retryOperation = state.recommendationRetryOperation;
 
   if (retryOperation?.action === "fetch-candidates") {
@@ -5970,6 +6051,13 @@ async function skipCurrentRecommendationPaper() {
   return true;
 }
 
+$("#resumeAnalysis").addEventListener("click", async () => {
+  if (state.taskLocked || !unfinishedAnalysis) return;
+  state.analysisSession = unfinishedAnalysis;
+  state.recommendationRetryOperation = { action: "resume-analysis" };
+  elements.taskRetry.click();
+});
+
 elements.taskRetry.addEventListener("click", async () => {
   elements.taskRetry.hidden = true;
 
@@ -6006,6 +6094,11 @@ elements.retryButton.addEventListener("click", async () => {
     await retryRecommendationOperation();
   } catch (error) {
     resetProgressTimer();
+    setTaskLocked(false);
+    if (elements.taskDialog.open) {
+      setTaskStatus(`重试失败：${error.message}`, "error", rememberRecommendationRetry("analysis", error));
+      return;
+    }
     showStatus(
       `重试失败：${error.message}`,
       "error",
@@ -6092,9 +6185,12 @@ elements.apiForm.addEventListener("submit", (event) => {
 // Defensive cleanup for reports generated by earlier local iterations.
 state.reports = state.reports.filter((report) => report && (report.key || report.title));
 state.reports = state.reports.slice(0, 20);
-persistReports();
 updateApiStatus();
 showHome();
+void checkpoint("get").then(session => {
+  if (session && !unfinishedAnalysis && !state.analysisSession
+    && !state.reports.some(report => report.key === session.reportKey)) offerResume(session);
+}).catch(() => {});
 refreshArxivSyncStatus({ autoSync: true });
 void restoreActiveWeeklyReportJob();
 

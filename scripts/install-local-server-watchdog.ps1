@@ -1,6 +1,8 @@
 [CmdletBinding(DefaultParameterSetName = "Status")]
 param(
   [Parameter(ParameterSetName = "Install", Mandatory = $true)][switch]$Install,
+  [Parameter(ParameterSetName = "Start", Mandatory = $true)][switch]$Start,
+  [Parameter(ParameterSetName = "Stop", Mandatory = $true)][switch]$Stop,
   [Parameter(ParameterSetName = "Uninstall", Mandatory = $true)][switch]$Uninstall,
   [Parameter(ParameterSetName = "Status")][switch]$Status,
   [string]$RepositoryPath = "",
@@ -28,8 +30,24 @@ function Stop-ExistingWatchdog {
   }
 }
 
+if (($Stop -or $Start) -and -not $existing) { throw "Install the watchdog first." }
+if ($Stop) {
+  Disable-ScheduledTask -TaskName $taskName | Out-Null
+  Stop-ExistingWatchdog
+  Stop-ScheduledTask -TaskName $taskName
+  Write-Output "Stopped. Automatic recovery disabled until -Start."
+  exit 0
+}
+if ($Start) {
+  Enable-ScheduledTask -TaskName $taskName | Out-Null
+  Start-ScheduledTask -TaskName $taskName
+  Write-Output "Started with automatic recovery enabled."
+  exit 0
+}
+
 if ($Uninstall) {
   if ($existing) {
+    Disable-ScheduledTask -TaskName $taskName | Out-Null
     Stop-ExistingWatchdog
     Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
     Unregister-ScheduledTask -TaskName $taskName -Confirm:$false
@@ -47,6 +65,7 @@ if ($Install) {
   $taskShell = (Get-Command powershell.exe -ErrorAction Stop).Source
   New-Item -ItemType Directory -Path $stateDirectory -Force | Out-Null
   if ($existing) {
+    Disable-ScheduledTask -TaskName $taskName | Out-Null
     Stop-ExistingWatchdog
     Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
   }
@@ -59,9 +78,11 @@ if ($Install) {
   $action = New-ScheduledTaskAction -Execute $taskShell -Argument $arguments -WorkingDirectory $repository
   $taskUser = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
   $trigger = New-ScheduledTaskTrigger -AtLogOn -User $taskUser
+  # IgnoreNew prevents duplicates while the original task is still running.
+  $recovery = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 1)
   $principal = New-ScheduledTaskPrincipal -UserId $taskUser -LogonType Interactive -RunLevel Limited
   $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero)
-  Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+  Register-ScheduledTask -TaskName $taskName -Action $action -Trigger @($trigger, $recovery) -Principal $principal -Settings $settings -Force | Out-Null
   Start-ScheduledTask -TaskName $taskName
   Write-Output "Installed and started $taskName. URL: http://127.0.0.1:$Port"
   exit 0

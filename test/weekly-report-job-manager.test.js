@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -45,6 +47,57 @@ afterEach(async () => {
   await Promise.all(tempDirectories.splice(0).map((directory) => (
     rm(directory, { recursive: true, force: true })
   )));
+});
+
+test("Windows 进度文件短暂锁定时保留旧快照，串行重试且不重复执行复评", async t => {
+  const gate = deferred();
+  let calls = 0;
+  const {manager} = await createHarness({execute: async () => {
+    calls++;
+    await gate.promise;
+    return {state:"publish", markdown:"# 发布"};
+  }});
+  const job = await manager.createOrReuse({reportKey:"locked"});
+  const original = fs.rename;
+  let attempts = 0;
+  const snapshots = [];
+  const mock = t.mock.method(fs, "rename", async (source, target) => {
+    if (target === manager.activePath) {
+      snapshots.push(JSON.parse(await readFile(target, "utf8")).agentStage);
+      const code = ["EPERM", "EBUSY"][attempts++];
+      if (code) throw Object.assign(new Error(code), {code});
+    }
+    return original(source, target);
+  });
+  syncBuiltinESMExports();
+  try {
+    const results = await Promise.allSettled([
+      manager.updateStage(job.jobId, "review"),
+      manager.updateStage(job.jobId, "calibration")
+    ]);
+    assert.deepEqual(results.map(r => r.status), ["fulfilled","fulfilled"]);
+    assert.deepEqual(snapshots, [job.agentStage, job.agentStage, job.agentStage, "review"]);
+    assert.equal(JSON.parse(await readFile(manager.activePath, "utf8")).agentStage, "calibration");
+  } finally {
+    mock.mock.restore();
+    syncBuiltinESMExports();
+    gate.resolve();
+    await manager.waitForCompletion(job.jobId);
+  }
+  assert.equal(calls, 1);
+});
+
+test("已完成的任务优先于清理失败残留的活动文件", async () => {
+  const {manager, jobsDir, traceStore} = await createHarness({
+    execute: async () => ({state:"publish", markdown:"# 周报"})
+  });
+  const running = await manager.createOrReuse({reportKey:"stale"});
+  await manager.waitForCompletion(running.jobId);
+  await writeFile(manager.activePath, JSON.stringify(running));
+  const restarted = new WeeklyReportJobManager({jobsDir, traceStore});
+  await restarted.initialize();
+  assert.equal((await restarted.getJob(running.jobId)).state, "publish");
+  assert.equal(await restarted.getActive(), null);
 });
 
 test("创建 Job 立即返回，后台继续执行且第二次创建复用活动任务", async () => {

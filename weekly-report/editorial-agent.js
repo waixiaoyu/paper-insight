@@ -3,6 +3,7 @@ import {
   buildEditorialPlanRepairPrompt,
   buildEditorialPlanResponseRepairPrompt,
   buildHeadTailPrompt,
+  introductionItems,
   buildHeadTailRepairPrompt,
   buildHeadTailResponseRepairPrompt,
   editorialPlanRepairPathsForIssues
@@ -1533,20 +1534,25 @@ const validateIndexedEditorialEntries = ({
     indexField,
     "claim",
     "caveat",
-    ...(indexField === "trendIndex" ? ["title"] : [])
+    ...(indexField === "trendIndex" ? ["title", "practicalAdvice"] : [])
   ]);
   const indexes = returned.map((entry) => Number(entry?.[indexField]));
-  if (returned.length !== source.length
-    || indexes.some((index, position) => !Number.isInteger(index) || index !== position)) {
+  const isTrend = indexField === "trendIndex";
+  if ((!isTrend && returned.length !== source.length)
+    || indexes.some((index, position) => !Number.isInteger(index) || index < 0
+      || index >= source.length || (position > 0 && index <= indexes[position - 1]))) {
     issues.push(issue(
       mismatchCode,
       collectionPath,
-      `${collectionPath} must cover every Editorial Plan entry exactly once in source order.`
+      isTrend ? "Keep unique original trend indexes in source order; unsupported trends may be omitted."
+        : `${collectionPath} must cover every Editorial Plan entry exactly once in source order.`
     ));
   }
 
-  return source.map((sourceEntry, index) => {
-    const entry = returned.find((candidate) => Number(candidate?.[indexField]) === index) || {};
+  return returned.map((entry, index) => {
+    const sourceIndex = indexes[index];
+    const sourceEntry = source[sourceIndex];
+    entry = entry || {};
     Object.keys(entry).forEach((key) => {
       if (!allowedEntryFields.has(key)) {
         issues.push(issue(
@@ -1586,6 +1592,11 @@ const validateIndexedEditorialEntries = ({
         maximum: 120
       })
       : "";
+    const practicalAdvice = isTrend && typeof entry.practicalAdvice === "string"
+      ? validateHeadTailText(entry.practicalAdvice, {
+        path: `${collectionPath}[${index}].practicalAdvice`,
+        issues, warnings, selectedIds, numericSource, required: false
+      }) : "";
     if (indexField === "trendIndex" && Array.from(trendTitle).length > 32) {
       issues.push(issue(
         "trend_title_too_long",
@@ -1596,6 +1607,7 @@ const validateIndexedEditorialEntries = ({
     if (indexField === "trendIndex") {
       [
         [`${collectionPath}[${index}].title`, trendTitle],
+        [`${collectionPath}[${index}].practicalAdvice`, practicalAdvice],
         [`${collectionPath}[${index}].claim`, claim],
         [`${collectionPath}[${index}].caveat`, caveat]
       ].forEach(([path, text]) => {
@@ -1609,7 +1621,8 @@ const validateIndexedEditorialEntries = ({
       });
     }
     return {
-      [indexField]: index,
+      [indexField]: sourceIndex,
+      ...(practicalAdvice ? { practicalAdvice } : {}),
       ...(indexField === "trendIndex" ? { title: trendTitle } : {}),
       claim,
       caveat,
@@ -1804,13 +1817,35 @@ export const validateHeadTailDraft = (value, {
     issues.push(issue("tag_duplicate", "tags", "Tags must be unique."));
   }
 
-  const reportIntroduction = validateHeadTailText(value.reportIntroduction, {
+  const intro = value.reportIntroduction;
+  const structured = intro && typeof intro === "object";
+  const overview = validateHeadTailText(structured ? intro.overview : intro, {
     path: "reportIntroduction",
     issues,
     warnings,
     selectedIds,
     numericSource: allSourceText
   });
+  const paragraphs = [overview];
+  if (structured) {
+    const highlights = Array.isArray(intro.highlights) ? intro.highlights : [];
+    for (const item of introductionItems(rankedItems)) {
+      const id = selectedPaperId(item);
+      const entry = highlights.find(h => normalizedPaperId(h?.paperId) === id);
+      const draft = paperDrafts.find(d => normalizedPaperId(d?.paperId) === id);
+      const text = typeof entry?.text === "string" && entry.text.trim()
+        ? entry.text : [...new Set([
+          draft?.oneSentenceTakeaway?.text,
+          draft?.readingValue?.whyWorthReading?.text,
+          draft?.readingValue?.evidenceBoundary?.text
+        ].filter(Boolean))].join(" ");
+      paragraphs.push(validateHeadTailText(text, {
+        path: "reportIntroduction", issues, warnings, selectedIds: new Set([id]),
+        numericSource: JSON.stringify(draft || {})
+      }));
+    }
+  }
+  const reportIntroduction = paragraphs.join("\n\n");
   const trendJudgments = validateIndexedEditorialEntries({
     value: value.trendJudgments,
     sourceEntries: editorialPlan?.trends,
@@ -1894,6 +1929,7 @@ export const validateHeadTailDraft = (value, {
   const trendReaderFields = trendJudgments.flatMap((entry, index) => [
     [`trendJudgments[${index}].title`, entry.title],
     [`trendJudgments[${index}].claim`, entry.claim],
+    [`trendJudgments[${index}].practicalAdvice`, entry.practicalAdvice || ""],
     [`trendJudgments[${index}].caveat`, entry.caveat]
   ]);
   [

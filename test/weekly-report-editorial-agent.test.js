@@ -180,8 +180,8 @@ test("Editorial Plan prompt uses bound excerpts as its only factual input", () =
   assert.match(payload.rules.join(" "), /兼论/);
   assert.match(payload.rules.join(" "), /揭示\/reveal/);
   assert.match(payload.rules.join(" "), /at most two public cross-paper observations/i);
-  assert.match(payload.rules.join(" "), /State what the selected papers actually show in plain Chinese/i);
-  assert.match(payload.rules.join(" "), /then why readers should care/i);
+  assert.match(payload.rules.join(" "), /shared reader question/i);
+  assert.match(payload.rules.join(" "), /not a shared method/i);
   assert.match(payload.rules.join(" "), /Do not list paper methods, module names, benchmark names, metric names/i);
   assert.match(payload.rules.join(" "), /Avoid stacking multiple technical concepts or unexplained English abbreviations/i);
   assert.match(prompt, /SECRET_EXCERPT the method validates actions against explicit constraints/);
@@ -1223,7 +1223,7 @@ test("Head/Tail prompt uses only editorialPlan and compact trusted artifacts", (
     preferredMaximum: 24
   });
   assert.match(payload.rules.join(" "), /Count titleAngle by Unicode characters/i);
-  assert.match(payload.rules.join(" "), /one to three actual topic groups/i);
+  assert.match(payload.rules.join(" "), /3-4 sentences/i);
   assert.match(payload.rules.join(" "), /define an unfamiliar technical term on first use/i);
   assert.match(payload.rules.join(" "), /publicly distributed model files/i);
   assert.match(payload.rules.join(" "), /academic descriptive noun phrase/i);
@@ -1232,16 +1232,44 @@ test("Head/Tail prompt uses only editorialPlan and compact trusted artifacts", (
   assert.match(payload.rules.join(" "), /兼论/);
   assert.match(payload.rules.join(" "), /For a one-paper report, assign distinct roles/i);
   assert.match(payload.rules.join(" "), /at most two public cross-paper observations/i);
-  assert.equal(payload.outputSchema.trendJudgments[0].title, "6-16 Chinese character title stating one concrete, plain-language observation");
+  assert.match(payload.outputSchema.trendJudgments[0].title, /reader question/i);
   assert.match(payload.rules.join(" "), /short reader-facing title/i);
-  assert.match(payload.rules.join(" "), /first sentence states what the selected papers show in plain Chinese/i);
-  assert.match(payload.rules.join(" "), /second states why readers should care/i);
+  assert.match(payload.rules.join(" "), /not a shared method/i);
+  assert.match(payload.rules.join(" "), /方法论价值/);
+  assert.match(payload.outputSchema.trendJudgments[0].practicalAdvice, /concrete check/i);
   assert.match(payload.rules.join(" "), /Do not list method names, module names, benchmark names, metric names/i);
   assert.match(payload.rules.join(" "), /Avoid stacking multiple technical concepts or unexplained English abbreviations/i);
   assert.match(payload.rules.join(" "), /Do not use arXiv identifiers in reader-facing observation text/i);
   assert.match(payload.rules.join(" "), /oracle.*plain Chinese explanation/i);
   assert.match(payload.rules.join(" "), /not rendered in the public report/i);
   assert.doesNotMatch(prompt, /SECRET_EXCERPT|LONG_ORIGINAL_TEXT|LONG_SECTION|ABSTRACT_MUST|OLD_TITLE_MUST|SERVER_META_SECRET|selectionReason|fallback/);
+});
+
+test("导读仅选最终分前三，同分按原排名，少于三篇不补位", () => {
+  const items = [selectedItemFor("2607.50004", 4, {rawScore: 92}), ...selectedItems.slice().reverse()];
+  items[1].selection.finalScore = 83;
+  for (const size of [1,2,4]) {
+    const prompt = JSON.parse(buildHeadTailPrompt({selectedItems:items.slice(0,size)}));
+    assert.equal(prompt.papers.length, size);
+    assert.deepEqual(prompt.outputSchema.reportIntroduction.highlights.map(h => h.paperId),
+      size === 4 ? ["2607.50004","2607.50001","2607.50002"] : ["2607.50004","2607.50003"].slice(0,size));
+  }
+});
+
+test("重点导读按论文编号还原顺序，丢弃多余条目，保留分段供整稿校验", () => {
+  const draft = validHeadTail();
+  draft.reportIntroduction = {overview:"本期关注智能体安全。", highlights:[
+    {paperId:"2607.50003",text:"第三篇。"},
+    {paperId:"2607.50004",text:"不应出现。"},
+    {paperId:"2607.50002",text:"第二篇。"},
+    {paperId:"2607.50001",text:"第一篇。"}
+  ]};
+  const result = validateHeadTailDraft(draft, {editorialPlan:validPlan(), selectedItems, paperDrafts});
+  assert.equal(result.valid,true);
+  assert.equal(result.headTailDraft.reportIntroduction,"本期关注智能体安全。\n\n第一篇。\n\n第二篇。\n\n第三篇。");
+  draft.reportIntroduction.highlights.pop();
+  const missing = validateHeadTailDraft(draft, {editorialPlan:validPlan(), selectedItems, paperDrafts});
+  assert.ok(missing.headTailDraft.reportIntroduction.includes(paperDrafts[0].readingValue.whyWorthReading.text));
 });
 
 test("Head/Tail prompt describes a half-month issue without weekly time wording", () => {
@@ -1513,9 +1541,10 @@ test("Head/Tail does not relabel a score or F1 result as accuracy without source
   assert.deepEqual(validationIssue?.repairKinds, ["preserve_metric_name"]);
 });
 
-test("Head/Tail cannot omit Editorial Plan entries or reorder selected papers", () => {
+test("写稿可以放弃缺少共同问题的观察，但不能改变阅读顺序", () => {
   const draft = validHeadTail();
   draft.trendJudgments = [];
+  assert.equal(validateHeadTailDraft(draft, {editorialPlan:validPlan(),selectedItems,paperDrafts}).valid,true);
   draft.readingOrder.reverse();
   const validation = validateHeadTailDraft(draft, {
     editorialPlan: validPlan(),
@@ -1524,8 +1553,26 @@ test("Head/Tail cannot omit Editorial Plan entries or reorder selected papers", 
   });
 
   assert.equal(validation.valid, false);
-  assert.equal(validation.issues.some((issue) => issue.code === "head_tail_trend_mapping_mismatch"), true);
+  assert.equal(validation.issues.some((issue) => issue.code === "head_tail_trend_mapping_mismatch"), false);
   assert.equal(validation.issues.some((issue) => issue.code === "reading_order_mismatch"), true);
+});
+
+test("不同评估方法可围绕同一问题展开，保留原证据编号，不能新增或重复观察", () => {
+  const editorialPlan = validPlan();
+  editorialPlan.trends.push({...editorialPlan.trends[0], supportingPaperIds:selectedItems.map(i => i.reviewResult.paperId),
+    evidenceRefs:["2607.50001:results:0","2607.50002:results:0","2607.50003:results:0"]});
+  const draft = validHeadTail();
+  const observation = {trendIndex:1,title:"怎么判断改动真的有效？",
+    claim:"运行时间缩短可能受测试顺序影响，智能体的回答也可能自然波动。即使结果稳定，自动评分仍可能把未完成的任务判为成功。",
+    practicalAdvice:"对比新旧版本时重复运行相同任务，再人工抽查判为成功的记录。",
+    caveat:"运行速度和任务完成情况需要分别验证。"};
+  const check = entries => validateHeadTailDraft({...draft,trendJudgments:entries},{editorialPlan,selectedItems,paperDrafts});
+  const result = check([observation]);
+  assert.equal(result.valid,true);
+  assert.deepEqual(result.headTailDraft.trendJudgments[0], {...editorialPlan.trends[1],...observation});
+  for (const entries of [[observation,observation],[{...observation,trendIndex:2}]]) {
+    assert.ok(check(entries).issues.some(i => i.code === "head_tail_trend_mapping_mismatch"));
+  }
 });
 
 test("Head/Tail keeps factual blockers while treating internal process text as a warning", () => {

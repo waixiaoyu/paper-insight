@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import {
@@ -49,21 +50,37 @@ const readJsonIfPresent = async (path, fallback = null) => {
   }
 };
 
+const lockCodes = new Set(["EEXIST", "EPERM", "EBUSY", "EACCES"]);
+async function retryLockedFile(operation) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await operation();
+    } catch (error) {
+      if (!lockCodes.has(error.code) || attempt >= 6) throw error;
+      await delay(25 * 2 ** attempt);
+    }
+  }
+}
+
+async function removeActive(path) {
+  try {
+    await retryLockedFile(() => rm(path, { force: true }));
+  } catch (error) {
+    if (!lockCodes.has(error.code)) throw error;
+    console.warn("周报任务活动文件暂时无法清理，将在下次启动时核对任务记录。", error.code);
+  }
+}
+
 const writeJsonAtomic = async (path, value) => {
   await mkdir(dirname(path), { recursive: true });
   const temporaryPath = `${path}.${randomUUID()}.tmp`;
-  await writeFile(temporaryPath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
-
   try {
-    await rename(temporaryPath, path);
+    await writeFile(temporaryPath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
+    await retryLockedFile(() => rename(temporaryPath, path));
   } catch (error) {
-    if (["EEXIST", "EPERM"].includes(error?.code)) {
-      await rm(path, { force: true });
-      await rename(temporaryPath, path);
-    } else {
-      await rm(temporaryPath, { force: true });
-      throw error;
-    }
+    await rm(temporaryPath, { force: true }).catch(() => {});
+    if (lockCodes.has(error.code)) error.detail = "本地任务进度文件持续被占用，多次重试仍无法保存。请检查文件占用后重新执行任务。";
+    throw error;
   }
 };
 
@@ -134,6 +151,7 @@ export class WeeklyReportJobManager {
     this.finalizations = new Map();
     this.manualReviews = new Map();
     this.traceUpdates = new Map();
+    this.pendingWrite = Promise.resolve();
   }
 
   get activePath() {
@@ -155,9 +173,12 @@ export class WeeklyReportJobManager {
 
     assertWeeklyReportJob(persistedActive);
 
-    if (persistedActive.state !== "running") {
-      await rm(this.activePath, { force: true });
-      this.jobs.set(persistedActive.jobId, persistedActive);
+    const saved = withObservableProgress(await readJsonIfPresent(this.jobPath(persistedActive.jobId)));
+    const terminal = saved && saved.state !== "running" ? saved : persistedActive;
+    if (terminal.state !== "running") {
+      assertWeeklyReportJob(terminal);
+      await removeActive(this.activePath);
+      this.jobs.set(terminal.jobId, terminal);
       this.activeJob = null;
       return null;
     }
@@ -244,7 +265,7 @@ export class WeeklyReportJobManager {
       this.jobs.delete(jobId);
       this.abortControllers.delete(jobId);
       this.completions.delete(jobId);
-      await rm(this.activePath, { force: true });
+      await removeActive(this.activePath);
       throw error;
     }
 
@@ -847,13 +868,14 @@ export class WeeklyReportJobManager {
   async persistJob(job, { active }) {
     assertWeeklyReportJob(job);
     const persisted = redactTraceValue(job);
-    await writeJsonAtomic(this.jobPath(job.jobId), persisted);
-
-    if (active) {
-      await writeJsonAtomic(this.activePath, persisted);
-    } else {
-      await rm(this.activePath, { force: true });
-    }
+    // Both files describe the same snapshot. Stage and trace writers share this queue.
+    const write = this.pendingWrite.then(async () => {
+      await writeJsonAtomic(this.jobPath(job.jobId), persisted);
+      if (active) await writeJsonAtomic(this.activePath, persisted);
+      else await removeActive(this.activePath);
+    });
+    this.pendingWrite = write.catch(() => {});
+    return write;
   }
 
   async getActive() {

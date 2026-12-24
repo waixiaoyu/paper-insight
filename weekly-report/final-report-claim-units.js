@@ -49,6 +49,7 @@ export const extractFinalReportClaimUnits = (markdown) => {
       continue;
     }
     if (!section) continue;
+    if (section === "lead" && line.trim() === "**重点论文导读**") continue;
     if (!line.trim()) {
       if (section === "lead") flush();
       continue;

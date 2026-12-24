@@ -1,3 +1,4 @@
+import { extractFinalReportClaimUnits } from "../weekly-report/final-report-claim-units.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -213,6 +214,22 @@ const reportMeta = {
   month: "2026-08",
   weekOfMonth: 1
 };
+
+test("研究观察把建议与实验发现分开呈现", () => {
+  const draft = structuredClone(headTailDraft);
+  draft.trendJudgments[0].practicalAdvice = "人工抽查自动评为成功的任务。";
+  const {markdown} = assembleWeeklyReportMarkdown({reportMeta,selectedItems,paperDrafts,headTailDraft:draft});
+  assert.match(markdown,/发现：[^\n]+\n  - 研发建议：人工抽查自动评为成功的任务。\n  - 适用边界：/u);
+});
+
+test("导读分段展示，正文保留全部入选论文", () => {
+  const result = assembleWeeklyReportMarkdown({reportMeta,selectedItems,paperDrafts,
+    headTailDraft:{...headTailDraft,reportIntroduction:"本期关注安全。\n\n第一篇。\n\n第二篇。"}});
+  assert.ok(result.markdown.includes("本期关注安全。\n\n**重点论文导读**\n\n第一篇。\n\n第二篇。"));
+  assert.match(result.markdown, /paper_count: 2/);
+  assert.deepEqual(extractFinalReportClaimUnits(result.markdown).units.filter(u => u.section === "lead").map(u => u.text),
+    ["本期关注安全。","第一篇。","第二篇。"]);
+});
 
 test("half-month issues use matching titles and publication metadata at date boundaries", () => {
   for (const [date, month, half, label] of [

@@ -24,6 +24,7 @@ export function analysisProgressCounts({ settled = 0, failed = 0, total = 0 } = 
 }
 
 export function isBackendUnavailableError(error) {
+  if (Number(error?.status) > 0) return false;
   const code = String(error?.code || "").trim().toUpperCase();
   if (code === "BACKEND_UNAVAILABLE") {
     return true;
@@ -31,6 +32,23 @@ export function isBackendUnavailableError(error) {
 
   const message = String(error?.message || "").trim();
   return /^(failed to fetch|fetch failed|networkerror when attempting to fetch resource\.?|load failed)$/i.test(message);
+}
+
+export function remainingAnalysis(session, key) {
+  const done = new Set([...session.analyzed, ...session.skippedAnalysisPapers].map(key));
+  return session.pending.filter(paper => !done.has(key(paper)));
+}
+
+export async function withAnalysisRetry(run, delay = 2000) {
+  try {
+    return await run();
+  } catch (error) {
+    if (!isBackendUnavailableError(error) && error.code !== "LLM_NETWORK_ERROR"
+      && ![502, 503, 504].includes(error.status)) throw error;
+    if (["LLM_NOT_CONFIGURED", "LLM_INVALID_ANALYSIS", "LLM_INCOMPLETE_ANALYSIS"].includes(error.code)) throw error;
+    await new Promise(resolve => setTimeout(resolve, delay));
+    return run();
+  }
 }
 
 export function skipFailedAnalysisPaper(session = {}) {

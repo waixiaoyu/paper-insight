@@ -341,7 +341,7 @@ test("首页和静态资源仍可访问", async () => {
   assert.match(html, /<link rel="stylesheet" href="\/styles\.css\?v=[^"]+">/);
   assert.match(html, /<script src="\/app\.js\?v=[^"]+" type="module"><\/script>/);
   assert.match(html, /styles\.css\?v=post-advice-v2026-11-06/u);
-  assert.match(html, /app\.js\?v=biweekly-v2026-12-09/u);
+  assert.match(html, /app\.js\?v=analysis-storage-2/u);
   assert.match(html, /id="weeklyReportTraceDialog"/);
   assert.match(html, /id="weeklyReportAdvice"/);
   assert.ok(html.indexOf('id="weeklyReportAdvice"') > html.indexOf('id="readingListSteps"'));

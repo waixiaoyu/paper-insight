@@ -184,6 +184,22 @@ test("Report Semantic QA receives distinct validated mechanisms and results befo
   assert.match(prompt.rules.join(" "), /same mechanism/i);
 });
 
+test("StackEvolve、NetMAT 和 tau2 的校验输入保留三类证据并分开标注建议", () => {
+  const ids = ["2612.16914", "2612.17454", "2611.14581"];
+  const methods = ["交替测试优化前后代码，控制测试顺序影响。","重复相同请求，估计服务波动。","用人工标注核对自动评分。"];
+  const practicalAdvice = "重复测试后抽查被判为成功的任务。";
+  const prompt = JSON.parse(buildReportSemanticQaPrompt({
+    report, editorialPlan,
+    headTailDraft: {...headTailDraft, trendJudgments:[{trendIndex:0, supportingPaperIds:ids,
+      claim:"三项工作都引入重复或配对测量设计来区分真实效应与服务波动。", practicalAdvice}]},
+    selectedItems: ids.map((id,i) => selectedItemFor(id,i+1)),
+    paperDrafts: ids.map((id,i) => ({...paperDraftFor(id,i+1),methodFramework:{text:methods[i]}}))
+  }));
+  assert.deepEqual(prompt.papers.map(p => p.methodFramework),methods);
+  assert.equal(prompt.headTailDraft.trendJudgments[0].practicalAdvice,practicalAdvice);
+  assert.match(prompt.rules.join(" "), /human adjudication.*repeated measurement/i);
+});
+
 test("Report Semantic QA passes a grounded report without consuming repair_once", async () => {
   const result = await reviewReportSemantics({
     report,

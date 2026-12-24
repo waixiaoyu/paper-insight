@@ -1580,7 +1580,12 @@ export const assembleWeeklyReportMarkdown = ({
     "",
     "## 报告导读",
     "",
-    periodText(headTailDraft?.reportIntroduction, 6000),
+    ...String(headTailDraft?.reportIntroduction || "").split(/\n\s*\n/u)
+      .flatMap((paragraph, index) => [
+        ...(index === 1 ? ["", "**重点论文导读**"] : []),
+        ...(index ? [""] : []),
+        periodText(paragraph, 6000)
+      ]),
     "",
     meta.halfOfMonth ? "## 本期研究观察" : "## 本周研究观察",
     ""
@@ -1594,6 +1599,7 @@ export const assembleWeeklyReportMarkdown = ({
       lines.push(
         `- **观察 ${index + 1}｜${trendTitle}**`,
         `  - 发现：${periodText(trend?.claim, 3000)}`,
+        ...(trend?.practicalAdvice ? [`  - 研发建议：${periodText(trend.practicalAdvice, 2400)}`] : []),
         `  - 适用边界：${periodText(trend?.caveat, 2400)}`
       );
     });

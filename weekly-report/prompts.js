@@ -741,7 +741,15 @@ const editorialPlanPatchOutputSchema = {
   }]
 };
 
+const observationRules = [
+  "Start from a shared reader question, not a shared method. Identify a practical decision and what could mislead the reader. Each paper must contribute direct evidence relevant to that decision. A shared topic alone is insufficient.",
+  "Use 2-4 plain Chinese sentences as needed. Explain the problem first, then contrast the sources of error or findings in separate sentences. Do not compress a list of methods after a colon. Check every '都' or '均' against EACH paper. Drop unsupported comparisons.",
+  "Do not conflate run-to-run variation, test order effects and disagreement with human labels. Human review can expose grading errors; it does not establish that a study controls random variation. Apply this distinction only when relevant.",
+  "Replace empty conclusions like 具有方法论价值 or 有直接参考意义 with a specific decision or check a developer can make. Do not imply a proposed check was tested by all authors."
+];
+
 const editorialPlanRules = [
+  ...observationRules,
   "Use only the supplied selected compact artifacts. Do not use original full text, abstracts, outside knowledge, or unselected papers.",
   "Only evidence field sources excerpts are factual Evidence. Evidence summaries and factual Value Signal prose are intentionally omitted; do not reconstruct or assume them.",
   "Write every reader-facing field in Simplified Chinese; paper titles and indispensable technical terms may remain in their original language.",
@@ -751,7 +759,7 @@ const editorialPlanRules = [
   "If the selected papers do not support one concrete shared conclusion, organize coreTheme into one to three factual topic groups instead of inventing a common thesis. Name the papers' concrete research objects in each group and do not force every paper into one cross-paper trend.",
   "Before grouping papers, distinguish the LLM's role in each: one-time generation, iterative search or refinement, runtime inference, and evaluation are different stages. Never describe iterative search as one-time generation merely because both use an LLM during development.",
   "In coreTheme and titleAngle, name the concrete model, code, or system studied by each paper instead of an unexplained executable artifact label. A broad category must not imply that papers share the same output, runtime behavior, or measured cost result.",
-  "When papers have distinct research objects or findings, use zero cross-paper observations and present separate paper findings. A topic group helps readers navigate; it is not evidence of one shared mechanism or conclusion.",
+  "When no concrete question connects the findings, use zero cross-paper observations and present separate paper findings. Different methods can illuminate complementary risks for the same decision.",
   "Use standard Chinese technical terms. In a model-registry context, translate distributed artifacts as publicly distributed model files（公开分发的模型文件）, not distributed-computing components（分布式模型构件）. Prefer 模型文件 or 模型产物 to 模型构件 unless the Evidence explicitly describes a software component.",
   "titleAngle must contain 12-32 Unicode characters. Target 14-24 characters and count every ASCII letter individually. Do not add abstract filler merely to reach the minimum. Do not prefix titleAngle with a paper, benchmark, or product name followed by a colon; Head/Tail already has paper context.",
   "Preserve every population and comparison qualifier. Evidence about the strongest, best-performing, or explicitly named models must not become a claim about frontier models or models as a whole.",
@@ -767,11 +775,9 @@ const editorialPlanRules = [
   "Do not label a percentage as accuracy unless the cited excerpt containing that percentage identifies the metric as accuracy; add the metric-definition Evidence ref or keep the source metric name.",
   "A cross-paper observation requires at least two distinct supporting papers and at least one valid evidence ref from every supporting paper.",
   "Return at most two public cross-paper observations. Return an empty trends array when selected papers do not support a concrete shared observation; never fill a slot merely because topics sound related.",
-  "Each cross-paper claim must use at most two short sentences. State what the selected papers actually show in plain Chinese, then why readers should care. Keep the caveat to one short sentence.",
   "Do not claim a field is shifting, becoming mature, or establishing a broad trend from the current week's papers alone. Temporal change requires explicit comparative evidence; heterogeneous research objects are separate observations, not proof of one field-wide direction.",
   "Do not list paper methods, module names, benchmark names, metric names, or implementation details in a trend. Keep only the minimum technical term needed to understand the conclusion.",
   "Avoid stacking multiple technical concepts or unexplained English abbreviations in one sentence. If an unfamiliar term is indispensable, explain it immediately in plain Chinese.",
-  "A cross-paper trend must name a shared concrete evaluation design, mechanism, metric discipline, comparison boundary, or engineering implication. Merely saying that multiple papers build benchmarks or identify limitations in prior evaluation is too generic.",
   "A cross-paper multidimensional-evaluation claim requires a cited excerpt from every supporting paper that directly states dimensions, axes, or multiple metrics. Do not invent an excluded scope such as general-purpose table processing unless the cited excerpt states it.",
   "A claim supported by only one paper must be placed in singlePaperObservations, never trends.",
   "Return at most one singlePaperObservations entry per paper. Combine its most useful supported findings and one material evidence boundary instead of repeating the paper title in several entries.",
@@ -1253,11 +1259,11 @@ const headTailOutputSchema = {
   titleAngle: "Specific 12-32 character academic descriptive title used after the deterministic report title prefix",
   description: "Concise report description, at most 55 characters",
   tags: ["one to five concise reader-facing topic tags"],
-  reportIntroduction: "Grounded report introduction",
   trendJudgments: [{
     trendIndex: "zero-based index of one supplied editorialPlan trend",
-    title: "6-16 Chinese character title stating one concrete, plain-language observation",
-    claim: "At most two short plain-Chinese sentences: what these papers show, then why it matters",
+    title: "A specific reader question or problem in everyday Chinese",
+    claim: "Explain the risk, then distinguish what each line of evidence actually shows",
+    practicalAdvice: "One concrete check for the reader, separate from experimental findings",
     caveat: "One short reader-facing boundary sentence"
   }],
   singlePaperObservations: [{
@@ -1278,7 +1284,8 @@ const headTailRules = [
   "Use neutral, literal technical prose throughout. State the topic and findings directly; avoid metaphors, personification, rhetorical contrast patterns such as X is not Y, slogans, and promotional AI-style wording. Do not use 揭示/reveal, 赋能/unlock, 重塑/reshape, or claims of 坚实量化证据.",
   "Use an academic descriptive noun phrase for titleAngle, not a question, news headline, clickbait, or an unexplained chain of abstract terms. State the research domain and a concrete object, method, or evaluation problem.",
   "Do not use umbrella endings such as 研究进展, 技术进展, or 领域进展. When the cohort contains multiple substantial topics, name at least two concrete research problems or technical mechanisms. If one secondary paper sits outside the dominant theme, place it after 兼论 and name its concrete object instead of inventing a broad umbrella category.",
-  "reportIntroduction must first state the report scope and then organize heterogeneous papers into one to three actual topic groups when needed. Explain each group with concrete research objects and problems; do not invent one shared conclusion merely to connect every selected paper.",
+  "reportIntroduction.overview is one short paragraph on the issue's concrete research questions. Do not enumerate papers, force a common conclusion, or summarize each group. Only introduce the papers listed in reportIntroduction.highlights, exactly once with the supplied paperIds.",
+  "For each highlight write a self-contained paragraph in 3-4 sentences (roughly 100-160 Chinese characters, not a hard limit). Identify the paper by method name or concrete object. Start with a real problem and who faces it, explain how the method addresses it, then why the finding matters within its tested scope. Use only that paper's validated draft. Numbers are optional. Do not repeat the body or the research observations. Use Agent or 智能体 for AI agents, not 代理. Explain interactions in plain language rather than compressing technical labels into one sentence.",
   "Do not inherit an unsupported topic grouping from editorialPlan. Check the method, output, and result of every named paper in the compact drafts; if a proposed umbrella claim does not apply to each, describe separate topics without forcing a shared result.",
   "Distinguish one-time generation from iterative search or refinement, evaluation, and runtime inference. Do not call a multi-round search one-time merely because the final model or code is used later.",
   "In titleAngle and reportIntroduction, name the concrete model, code, or system from the papers instead of an unexplained executable artifact label. Tell readers what is made or studied and what it does, not just that an artifact exists.",
@@ -1293,16 +1300,17 @@ const headTailRules = [
   "Keep single-encounter distinct from single-step. Use 跨战斗保留的生命值 for persistent hit points and 战斗日 or Day 场景 for cleared encounter days; do not use 持续生命值 or 日程.",
   "Review reasons, weaknesses, uncertainty, and calibration comments are not factual support. Do not promote them into report claims unless the supplied validated paper artifacts independently support them.",
   "Preserve resource budgeting as 资源预算 rather than the broader 资源管理. Do not introduce deterministic engines, persistent-state or short-rest mechanics, or separation from basic rules parsing unless those premises exist in the supplied validated artifacts.",
-  "Return every supplied trend and single-paper observation exactly once by its zero-based source index.",
-  "Return at most two public cross-paper observations. Give each a short reader-facing title. The first sentence states what the selected papers show in plain Chinese; the second states why readers should care. Keep caveat to one short material boundary sentence.",
+  ...observationRules,
+  "Keep every internal single-paper observation exactly once. For trendJudgments retain only supported observations in source order with original zero-based trendIndex values. Omit weak or redundant observations, even if planned. Return [] if none remain.",
+  "Return at most two public cross-paper observations. Give each a short reader-facing title. Separate findings in claim from a concrete action in practicalAdvice. In caveat name one specific limit on applying the finding, not a generic disclaimer.",
   "Do not turn a shared topic into a field-wide shift or maturity claim. Use temporal language only when the supplied artifacts directly compare earlier and current evidence. Keep distinct research objects distinct.",
-  "Observation titles should use 6-16 Chinese characters when possible, name one concrete shared finding, and remain academic rather than promotional or clickbait.",
+  "Observation titles may ask a direct question about a real decision. Prefer 6-20 Chinese characters, maximum 32. Avoid jargon, slogans and clickbait.",
   "Do not list method names, module names, benchmark names, metric names, or implementation details in a public observation. Keep only the minimum technical term needed to understand the conclusion.",
   "Avoid stacking multiple technical concepts or unexplained English abbreviations in one sentence. If an unfamiliar term is indispensable, explain it immediately in plain Chinese.",
   "Use direct, commonly understood Chinese in observation titles and claims. Do not use arXiv identifiers in reader-facing observation text. Do not use oracle, explicit artifact, model construction, policy execution, or encoded in model weights without an immediate plain Chinese explanation.",
   "singlePaperObservations are retained only for internal Trace and paper-level QA. They are not rendered in the public report; keep them concise and never use them to pad the public research observation section.",
   "Do not promote a single-paper observation into a weekly trend.",
-  "For a one-paper report, assign distinct roles to the reader-facing fields: reportIntroduction states the problem and reading entry; the single-paper observation states one useful result and one evidence boundary; closingSummary states only the final reading focus. Do not repeat the same method or result across these fields.",
+  "For a one-paper report, assign distinct roles: the overview only sets the scene, the highlight explains the problem, approach and reading value, the internal observation records one specific result and boundary, and closingSummary gives a distinct reading focus.",
   "Do not introduce an exact number unless it already occurs in the corresponding plan entry or supplied compact artifact.",
   "readingOrder must contain every selected paper exactly once in the supplied rank order.",
   "Each readingOrder reason explains what to check in that paper. Compare it with the same paper's limitations and evidenceBoundary; do not claim every metric wins when any stated result or boundary records an exception.",
@@ -1314,6 +1322,11 @@ const headTailRules = [
   "Do not return YAML, Markdown headings, a complete paper list, a footer, paper body sections, scores, or links; the server owns them.",
   "Return one JSON object only, without Markdown fences."
 ];
+
+export const introductionItems = items => [...items].sort((a, b) =>
+  Number(b.selection?.finalScore) - Number(a.selection?.finalScore)
+  || Number(a.selection?.rank) - Number(b.selection?.rank)
+).slice(0, 3);
 
 const baseHeadTailPayload = ({
   task,
@@ -1341,7 +1354,16 @@ const baseHeadTailPayload = ({
       ? ["This is an 上半月/下半月 issue. Describe the period as 本期, not 本周. Do not claim every selected paper was published within this calendar half-month."]
       : [])
   ],
-  outputSchema: headTailOutputSchema
+  outputSchema: {
+    ...headTailOutputSchema,
+    reportIntroduction: {
+      overview: "Short issue overview without individual paper summaries",
+      highlights: introductionItems(selectedItems).map(item => ({
+        paperId: headTailPaper(item).paperId,
+        text: "One paragraph: problem, approach, reading value"
+      }))
+    }
+  }
 });
 
 export const buildHeadTailPrompt = (options = {}) => JSON.stringify(
@@ -1429,6 +1451,7 @@ const compactHeadTailForQa = (headTailDraft = {}) => ({
     ? headTailDraft.trendJudgments
     : []).map((entry) => ({
     trendIndex: Number(entry?.trendIndex),
+    practicalAdvice: String(entry?.practicalAdvice || ""),
     title: String(entry?.title || ""),
     claim: String(entry?.claim || ""),
     caveat: String(entry?.caveat || ""),
@@ -1497,6 +1520,7 @@ export const buildHeadTailQaRepairResponsePrompt = ({
 });
 
 const reportSemanticQaRules = [
+  "An observation may connect different methods through a shared reader question. Do not require coverage of omitted plan trends. Check that practicalAdvice is framed as guidance, not a reported result. Do not mistake human adjudication for repeated measurement of random variation.",
   "Review report-level narrative only. Per-paper factual grounding has already been checked separately.",
   "Use only the supplied validated Editorial Plan, final Head/Tail draft, server report metadata, and compact selected-paper reading artifacts.",
   "Do not use outside knowledge, abstracts, original paper text, Evidence excerpts, old analysis, or unselected papers.",
